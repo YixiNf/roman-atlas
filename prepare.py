@@ -4,10 +4,7 @@ from pathlib import Path
 import numpy as np
 import shapefile, shapely as geo
 from shapely import geometry, ops
-import rasterio as rio
-from rasterio import features, warp
 from pyproj import Proj
-from scipy import ndimage as nd
 
 src = Path(sys.argv[1])
 out = Path(__file__).parent/'data'
@@ -17,11 +14,11 @@ project = Proj(crs)
 extent = (-5800,-3400,5800,3400)
 clip = geometry.box(*extent)
 region = geometry.box(-85, -3, 121, 77)
-grid = rio.transform.from_origin(-5800,3400,2,2)
-size = (3400,5800)
 
 def layers(name, selector):
-    with shapefile.Reader(str(src/('ne_10m_'+name))) as reader:
+    archive = src/('land-full.zip' if name=='land' else name+'.zip')
+    source = archive if archive.is_file() else src/('ne_10m_'+name)
+    with shapefile.Reader(str(source)) as reader:
         for item in reader.iterShapeRecords(bbox=region.bounds):
             value = selector(item.record)
             if not value: continue
@@ -33,13 +30,22 @@ def layers(name, selector):
                 for part in geo.get_parts(projected.intersection(clip)):
                     if not part.is_empty: yield part, value
 
-def physical():
+def coastline():
     land = list(layers('land',lambda p: 1))
     lakes = list(layers('lakes',lambda p: int('Reservoir' not in p.featurecla and p.scalerank<=8)))
-    rivers = list(layers('rivers_lake_centerlines',lambda p: 10-p.scalerank if p.scalerank<8 else 0))
-    print('Natural Earth features',len(land),len(lakes),len(rivers),flush=True)
     solid = geo.union_all([g for g,_ in land if g.area>3])
     solid = solid.difference(geo.union_all([g for g,_ in lakes if g.area>10]))
+    return solid,land,lakes
+
+def physical():
+    import rasterio as rio
+    from rasterio import features, warp
+    from scipy import ndimage as nd
+    grid = rio.transform.from_origin(-5800,3400,2,2)
+    size = (3400,5800)
+    solid,land,lakes = coastline()
+    rivers = list(layers('rivers_lake_centerlines',lambda p: 10-p.scalerank if p.scalerank<8 else 0))
+    print('Natural Earth features',len(land),len(lakes),len(rivers),flush=True)
     (src/'continent.wkb').write_bytes(solid.wkb)
     mask = features.rasterize(land+[(g,0) for g,_ in lakes],out_shape=size,transform=grid).astype(bool)
     streams = features.rasterize(rivers,out_shape=size,transform=grid,all_touched=True).astype('float32')/10
@@ -120,6 +126,57 @@ def territories():
     with gzip.open(out/'borders.gz','wt',compresslevel=9) as fp:
         json.dump(sorted(records),fp,separators=(',',':'))
     print('Stored',len(records),'records')
+
+def powers():
+    names = json.loads((out/'powers.json').read_text())
+    shore = coastline()[0].simplify(3)
+    geo.prepare(shore)
+    records = {}
+    # Endpoints are inclusive. Keep the separate German kingdom until 962.
+    limits = {'(Holy Roman Empire)':(962,1453), 'Latin Empire':(1204,1260),
+              'Ptolemaic Kingdom':(-753,-31), 'Carthage':(-753,-147),
+              'Gallic Empire':(260,273)}
+    with zipfile.ZipFile(src/'clio.zip') as archive:
+        for line in archive.open('cliopatria.geojson'):
+            if b'"Feature"' not in line[:35]: continue
+            feature = json.loads(line.strip().rstrip(b','))
+            p = feature['properties']
+            name = p['Name']
+            if p['Type']!='POLITY' or name not in names: continue
+            first,last = limits.get(name,(-753,1453))
+            a,b = max(first,p['FromYear']),min(last,p['ToYear'])
+            if a>b: continue
+            # The source groups Alexander's early conquests under the later dynasty.
+            if name=='Ptolemaic Kingdom' and b<=-324: name='(Macedonian Empire)'
+            shape = geometry.shape(feature['geometry'])
+            if not shape.is_valid: shape=geo.make_valid(shape)
+            if not shape.intersects(region): continue
+            g = ops.transform(project,shape.intersection(region)).buffer(0)
+            if not geo.intersects(shore,g): continue
+            tol = 2 if p['Area']<40000 else 5
+            g = g.simplify(tol).intersection(shore).simplify(tol)
+            key = (a,b,name)
+            if key in records: g = records[key].union(g)
+            records[key] = g
+    result = []
+    for (a,b,name),g in sorted(records.items()):
+        polygons = sorted((p for p in geo.get_parts(g) if p.geom_type=='Polygon' and p.area>60),
+                          key=lambda p:-p.area)
+        if not polygons: continue
+        # Interior points let the browser choose a label even if the centre
+        # of a large empire is outside the current view.
+        anchors = []
+        for p in polygons[:3]:
+            if anchors and p.area<polygons[0].area*.08: break
+            mid = ops.polylabel(p,tolerance=18)
+            for pt in (mid,p.representative_point()):
+                anchors.append([round(pt.x),-round(pt.y)])
+        result.append([a,b,name,round(g.area),''.join(path(p) for p in polygons),anchors])
+    raw = json.dumps(result,separators=(',',':')).encode()
+    (out/'powers.gz').write_bytes(gzip.compress(raw,compresslevel=9,mtime=0))
+    print('Surrounding powers:',len({r[2] for r in result}),len(result),'records')
+
 if __name__=='__main__':
     if 'terrain' in sys.argv: physical()
     if 'borders' in sys.argv: territories()
+    if 'powers' in sys.argv: powers()

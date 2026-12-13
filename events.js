@@ -90,9 +90,11 @@ const callouts=(()=>{
   root.hidden=!enabled;
   if(!enabled)return;
   const order=[...visible];
-  const crowded=small()&&order.length>=4;
+  const crowded=(small()&&order.length>=4)||(chosenView==='all'&&order.length>1);
   if(!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
   const points=order.map(({px,py})=>point(px,py));
+  const center=centerIndex();
+  if($('cities').checked&&center>=0)points.push(point(cities[center][1],cities[center][2]));
   const placed=[];
   const radius=crowded?7:11;
   const pad=crowded?4:6;
@@ -103,7 +105,7 @@ const callouts=(()=>{
    if(x<0||y<0||x>W||y>H){button.style.visibility='hidden';continue}
    // Keep a dated, clickable marker even in a crowded phone viewport.
    let fit;
-   const compact=crowded&&(index!==eventIdx||H<220);
+   const compact=crowded&&(index!==eventIdx||H<220||small()&&chosenView==='all');
    for(let level=compact?1:0;level<=2;level++){
     button.classList.toggle('brief',level>=1);
     button.classList.toggle('stamp',level===2);

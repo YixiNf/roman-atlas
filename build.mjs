@@ -32,6 +32,16 @@ for(let y=10;y<=70;y+=10){
  graticule.push(points);
 }
 const borders=JSON.parse(gunzipSync(readFileSync('data/borders.gz')));
+const powers=JSON.parse(gunzipSync(readFileSync('data/powers.gz')));
+const powerNames=JSON.parse(read('data/powers.json'));
+const powerKeys=Object.keys(powerNames);
+function powerId(name){
+ const id=powerKeys.indexOf(name);
+ if(id<0)throw new Error('Missing power name: '+name);
+ return id;
+}
+const subjects=JSON.parse(read('data/subjects.json')).map(([a,b,child,parent,...details])=>
+ [a,b,powerId(child),parent==='r'||parent==='e'?parent:powerId(parent),...details]);
 // Share repeated rings across years, and repeated coastline fragments across rings.
 // The space after a coordinate ending in 0 is a stable, path-relative split point.
 const parts=new Map(),rings=new Map();
@@ -39,24 +49,27 @@ function intern(dictionary,key){
  if(!dictionary.has(key))dictionary.set(key,dictionary.size);
  return dictionary.get(key);
 }
-const eras=borders.map(([a,b,c,d,path])=>[a,b,c,d,path.split(/(?<=Z)/).map(ring=>intern(rings,ring))]);
+const records=[...borders,...powers.map(([a,b,name,...rest])=>[a,b,powerId(name),...rest])];
+const eras=records.map(([a,b,c,d,path,...extra])=>[a,b,c,d,path.split(/(?<=Z)/).map(ring=>intern(rings,ring)),...extra]);
 const outlines=[...rings.keys()].map(ring=>ring.split(/(?<=0 )/).map(part=>intern(parts,part)));
 const packed=JSON.stringify([[...parts.keys()],outlines,eras]);
 const terrain=readFileSync('data/overview.webp').toString('base64');
 const {css,rulers}=regnalData();
-const data='const geoData='+JSON.stringify({cities,events,regions,graticule,rulers,terrain}).replaceAll('<','\\u003c')+`;
-geoData.borders=(([parts,rings,eras])=>{
+const data='const geoData='+JSON.stringify({cities,events,regions,graticule,rulers,terrain,subjects,powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
+(([parts,rings,eras])=>{
  const outlines=rings.map(r=>r.map(i=>parts[i]).join(''));
- return eras.map(([a,b,c,d,path])=>[a,b,c,d,path.map(i=>outlines[i]).join('')]);
+ const records=eras.map(([a,b,c,d,path,...extra])=>[a,b,c,d,path.map(i=>outlines[i]).join(''),...extra]);
+ geoData.borders=records.slice(0,${borders.length});
+ geoData.powers=records.slice(${borders.length});
 })(${packed});`;
 copyFileSync('data/terrain.webp','terrain.webp');
 for(const sheet of Object.keys(JSON.parse(read('data/portraits/figures.json')))){
  copyFileSync('data/portraits/'+sheet+'.webp',sheet+'.webp');
 }
 const html=read('template.html')
- .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n')
+ .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n'+read('powers.css')+'\n')
  .replace('<!--MUSIC-->',()=>read('music/music.html'))
  .replace('/*DATA*/',()=>data)
- .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('app.js')].join('\n'));
+ .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('app.js')].join('\n'));
 writeFileSync('index.html',html);
-console.log('Built',html.length,'chars,',borders.length,'time slices,',events.length,'events');
+console.log('Built',html.length,'chars,',borders.length,'Roman and',powers.length,'surrounding time slices,',events.length,'events');

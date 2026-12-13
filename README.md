@@ -1,8 +1,14 @@
-# 罗马疆域史 · 双语配乐版
+# 罗马疆域史 · V2
 
 [魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
 从公元前 753 年罗马建城，到 1453 年君士坦丁堡陷落。拖动时间轴或点击「从建城播放」，看罗马的疆域与历代统治者如何变化。
+
+「罗马主线」跟随罗马，「全景」对照各地。点「地中海」「中东」或「东北欧」切换地区，时间轴继续播放。在「图层」里关闭「周边势力」，可单看罗马。
+
+相邻势力用不同颜色，部分属国与纳贡方使用宗主的浅色。点色块查看疆域分期和关系来源。试试公元 1 年的毛里塔尼亚、540 年的加萨尼与拉赫姆，或 1391 年的莫斯科大公国。
+
+在网址末尾加上 `?year=540&view=east` 可直接打开指定年代与视野。公元前年份用负数。视野可选 `all`（全景）、`med`（地中海）、`east`（中东）和 `north`（东北欧），省略时跟随罗马。
 
 多条地区气泡可以同时出现，各自随时间轴淡出。暂停可留住当前气泡，点击气泡可回到事发当年。打开「大事年表」可按地名、年份或事件搜索，试试「埃及」或「1071 年」。在「图层」里可以关闭气泡。
 
@@ -24,3 +30,9 @@
 在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开 [本地地图](http://127.0.0.1:8000/)。修改源码后，运行 `npm ci` 和 `npm run build` 重新生成网页。
 
 静态部署只需根目录的 `index.html`、`sons-of-mars.mp3` 和 8 个 `.webp` 文件。配乐在首次播放或打开配乐面板时加载。
+
+## 周边势力数据
+
+图名和常用颜色在 [powers.json](data/powers.json)，配色时对照了同期相距约 220 公里以内的疆界。[subjects.json](data/subjects.json) 依次记录起止年、附属方、宗主、关系、浅色编号与来源。年份含两端，只在双方有疆域记录的时段使用。名义臣属、册封与纳贡分别标注。
+
+日常构建直接读取 [powers.gz](data/powers.gz)。如需从原图重新制图，把 Cliopatria 和 Natural Earth 的陆地、湖泊压缩包分别命名为 `clio.zip`、`land-full.zip`、`lakes.zip`，放在同一目录。安装 NumPy、Shapely 2、pyproj 和 pyshp 后，运行 `python3 prepare.py 原图目录 powers`，再运行 `npm run build`。

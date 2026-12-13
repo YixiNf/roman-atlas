@@ -52,6 +52,13 @@ function drawLegend(){
   if(year<borders[0][0])legend+='<span class="limit">建城初期 · 城界未详</span>';
   else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
  }
+ if($('showPowers').checked){
+  legend+='<span class="stat powerKey"><b></b>周边势力</span>';
+  if(neighbours.subjects.size){
+   const {base,colors}=neighbours.subjects.values().next().value;
+   legend+='<span class="stat subjectKey"><b style="--parent:'+base+';--subject:'+colors[0]+'"></b>宗主与属国</span>';
+  }
+ }
  if($('cities').checked){
   if(centerIndex()>=0)legend+='<span class="stat citykey"><span class="center">★</span>重点城市</span>';
   legend+='<span class="stat citykey"><b class="city"></b>古城</span>';
@@ -101,6 +108,7 @@ function seek(value,mode='jump',index){
    previous=active;active=next;
    changedAt=mode==='play'&&active.length&&previous.length&&!reduceMotion?performance.now():-500;
   }
+  neighbours.update(mode==='play');
   refresh(index??(old===year?eventIdx:chosenEvent(year)));
  }
  const notesChanged=callouts.update();
@@ -123,7 +131,7 @@ function playState(on){
  playing=on;soundtrack.transport(on);playButton.innerHTML=icon(on?'pause':'play');
  playButton.title=on?'暂停':year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
 }
-function pause(){cancelAnimationFrame(frame);playState(false);if(changedAt>=0){changedAt=-500;drawBoundaries(performance.now())}}
+function pause(){cancelAnimationFrame(frame);playState(false);changedAt=-500;if(isReady)drawBoundaries(performance.now())}
 function go(y,index){pause();clearTip();seek(toTime(y),'jump',index);playState(false)}
 function tick(now){
  const dt=clamp((now-last)/1000,0,.1);last=now;
@@ -214,7 +222,9 @@ document.addEventListener('pointerdown',e=>{
 for(const input of $('layers').querySelectorAll('input[type=checkbox]'))input.onchange=()=>{
  clearTip();
  if(input.id==='follow'){setFollow(input.checked);if(input.checked)moveTo(automatic());return}
- drawLegend();drawBoundaries(performance.now());labelsInView();
+ drawLegend();
+ if(input.id==='showPowers'&&$('follow').checked)moveTo(automatic());
+ else{drawBoundaries(performance.now());labelsInView()}
 };
 if(!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=async()=>{
@@ -239,11 +249,19 @@ function resize(){
  for(const c of [terrain,border,labels]){c.canvas.width=Math.round(W*dpr);c.canvas.height=Math.round(H*dpr)}
  const mode=portrait()?'stack':small()||H<395?'fold':'float';
  if(mode!==layout){layout=mode;fold(mode==='fold')}
+ if(!$('follow').checked)view=chosenView?regionalView():constrain(view);
  showTimeline();seek(t,'initial');
- if(!$('follow').checked)moveTo(constrain(view),false);
+ if(!$('follow').checked)drawTerrain();
  $('load').hidden=true;isReady=true;
 }
-relief.decode().then(()=>{buildCatalog();resize();new ResizeObserver(resize).observe($('field'));
+relief.decode().then(()=>{
+ const query=new URLSearchParams(location.search);
+ const firstYear=Number(query.get('year')),preset=query.get('view');
+ if(Number.isInteger(firstYear)&&firstYear!==0&&firstYear>=-753&&firstYear<=1453)t=toTime(firstYear);
+ if(Object.hasOwn(views,preset))setFollow(false,preset);
+ buildCatalog();resize();
+ if(year===1453)playState(false);
+ new ResizeObserver(resize).observe($('field'));
  new ResizeObserver(()=>{if(isReady)labelsInView()}).observe($('lyrics'));
  // The map works on the embedded overview while the detailed terrain streams in.
  const detail=new Image();detail.fetchPriority='low';

@@ -45,7 +45,15 @@ const shots=[
 function automatic(){
  const next=shots.findIndex(p=>p[0]>=t),a=shots[Math.max(0,next-1)],b=shots[next];
  let mix=a===b?0:(t-a[0])/(b[0]-a[0]);mix=mix*mix*(3-2*mix);
- const [x,y,w,h]=a.slice(1).map((v,i)=>v+(b[i+1]-v)*mix);
+ let [x,y,w,h]=a.slice(1).map((v,i)=>v+(b[i+1]-v)*mix);
+ if($('showPowers').checked){
+  // Leave room for the neighbours, especially when Rome is a single city.
+  const early=clamp((-year-270)/185,0,1);
+  x+=early*370;
+  y+=early*175;
+  w=Math.max(w*1.15,1450+early*1220);
+  h=Math.max(h*1.15,1120+early*720);
+ }
  const overlay=!portrait()&&W>540&&!$('story').classList.contains('compact');
  const side=overlay?Math.min(W*(small() ? .44 : .27),$('story').offsetWidth+22):0;
  const scale=Math.min((W-side*.88-(small()?12:40))/w,(H-(small()?30:18))/h);
@@ -100,7 +108,8 @@ function drawBoundaries(now){
  if($('peak').checked&&year!==117){
   border.strokeStyle='#782b14';border.lineWidth=1.6/view.s;border.setLineDash([5/view.s,4/view.s]);border.stroke(shapeOf(largest));border.setLineDash([]);
  }
- if(f<1&&!fadeFrame){
+ const changing=neighbours.draw(now);
+ if((f<1||changing)&&!fadeFrame){
   fadeFrame=requestAnimationFrame(time=>{fadeFrame=0;drawBoundaries(time)});
  }
 }
@@ -126,12 +135,17 @@ function labelsInView(){
  clear(labels);
  const blocked=[],reserve=(x,y,w,h)=>blocked.push([x,y,x+w,y+h]);
  const can=(x,y,w,h)=>x>7&&y>8&&x+w<W-7&&y+h<H-5&&!blocked.some(([a,b,c,d])=>x<c&&x+w>a&&y<d&&y+h>b);
- for(const id of ['story','legend','maptools','compass','scale','lyrics']){
+ for(const id of ['story','legend','maptools','compass','scale','lyrics','views']){
   const el=$(id);
   if(portrait()&&(id==='story'||id==='legend'))continue;
   reserve(el.offsetLeft-4,el.offsetTop-4,el.offsetWidth+8,el.offsetHeight+8);
  }
  callouts.place(can,reserve);
+ if(selection?.record){
+  labels.save();earth(labels);
+  labels.lineWidth=2/view.s;labels.strokeStyle='#fff4cd';labels.stroke(shapeOf(selection.record));
+  labels.restore();
+ }
  const text=(name,x,y,ink,halo,weight,angle=0)=>{
   labels.save();labels.translate(x,y);labels.rotate(angle*Math.PI/180);labels.textAlign='center';labels.textBaseline='middle';labels.lineJoin='round';
   labels.strokeStyle=halo;labels.lineWidth=weight;labels.strokeText(name,0,0);labels.fillStyle=ink;labels.fillText(name,0,0);labels.restore();
@@ -177,6 +191,7 @@ function labelsInView(){
   }
   hitCities.push({i,x,y,tx,ty,w,h});
  }
+ neighbours.names(can,reserve,text);
  if($('labels').checked)for(const [name,px,py,angle,kind] of regions){
   if(kind===1&&s<.44||kind===4&&s<.32||kind===5&&s<.56||kind===2&&s<.124||kind===3&&s<.14)continue;
   const [x,y]=point(px,py);
@@ -197,6 +212,17 @@ function drawTip(){
  if(x<0||x>W||y<0||y>H){el.hidden=true;return}
  labels.beginPath();labels.arc(x,y,14,0,Math.PI*2);labels.strokeStyle='#fff8e2';labels.lineWidth=4;labels.stroke();labels.lineWidth=2;labels.strokeStyle='#812018';labels.stroke();
  el.hidden=false;el.innerHTML='<strong>'+title+'</strong><a rel="noopener noreferrer" target="_blank" href="'+url+'">'+detail+' ↗</a>';
+ if(selection.record){
+  const dot=document.createElement('b'),period=document.createElement('div');
+  dot.style.background=selection.color;el.firstElementChild.prepend(dot);
+  if(selection.relation){
+   const relation=document.createElement('div');
+   relation.className='relation';relation.textContent=selection.relation;
+   el.lastElementChild.before(relation);
+  }
+  period.className='powerPeriod';period.textContent='本期疆域　'+selection.period;
+  el.lastElementChild.before(period);
+ }
  const pad=el.offsetWidth/2+8;
  el.style.left=clamp(x,pad,W-pad)+'px';el.style.top=clamp(y,el.offsetHeight+21,H-4)+'px';
 }
@@ -217,7 +243,9 @@ function moveTo(target,animate=true){
  }
  camAnim=requestAnimationFrame(step);
 }
-function setFollow(on){
+function setFollow(on,key=on?'rome':''){
+ chosenView=key;
+ for(const btn of $('views').children)btn.setAttribute('aria-pressed',btn.dataset.view===key);
  $('follow').checked=on;$('recenter').setAttribute('aria-pressed',on);
 }
 function manual(v,animate=false){setFollow(false);moveTo(constrain(v),animate)}
@@ -241,7 +269,7 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  const [x,y]=pos(e);
  if(!pointers.has(e.pointerId)){
-  map.style.cursor=hit(x,y)?'pointer':'grab';return
+  map.style.cursor=hit(x,y)||neighbours.hit(x,y)?'pointer':'grab';return
  }
  pointers.set(e.pointerId,[x,y]);
  if(!moved&&Math.hypot(x-anchor.cx,y-anchor.cy)<4)return;
@@ -254,10 +282,13 @@ map.onpointermove=e=>{
 map.onpointerup=map.onpointercancel=e=>{
  pointers.delete(e.pointerId);resetAnchor();map.style.cursor='grab';
  if(e.type==='pointercancel'||moved)return;
- const p=hit(...pos(e));clearTip();
+ const [x,y]=pos(e),p=hit(x,y);clearTip();
  if(p){
   pause();const item=cities[p.i];
   selection={pos:item.slice(1,3),title:cityName(p.i),url:item[3],detail:'查看古地名记录'};
+ }else{
+  const r=neighbours.hit(x,y);
+  if(r)neighbours.select(r,x,y);
  }
  labelsInView();
 };

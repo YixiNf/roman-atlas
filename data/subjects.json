@@ -1,0 +1,22 @@
+[
+ [-37,5,"Judea","r","属国",0,"https://www.metmuseum.org/exhibitions/listings/2019/world-between-empires-art-and-identity-ancient-middle-east/exhibition-galleries"],
+ [-36,-26,"Galatia","r","属国",1,"https://deepblue.lib.umich.edu/bitstream/handle/2027.42/174442/imladjov_1.pdf?sequence=1#page=134"],
+ [-36,16,"Kingdom of Cappadocia","r","属国",2,"https://deepblue.lib.umich.edu/bitstream/handle/2027.42/174442/imladjov_1.pdf?sequence=1#page=161"],
+ [-25,39,"Mauretania","r","属国",1,"https://ueaeprints.uea.ac.uk/id/eprint/92541/1/Andrew_Kenrick_thesis_May_2023.pdf#page=141"],
+ [-11,45,"Thracian Kingdom","r","属国",0,"https://deepblue.lib.umich.edu/bitstream/handle/2027.42/174442/imladjov_1.pdf?sequence=1#page=161"],
+ [512,554,"Lakhmid Kingdom","Sasanian Empire","属国",0,"https://www.iranicaonline.org/articles/lakhmids/"],
+ [529,569,"Ghassanids","e","属国",0,"https://deepblue.lib.umich.edu/bitstream/handle/2027.42/174442/imladjov_1.pdf?sequence=1#page=188"],
+ [800,908,"Aghlabid Dynasty","Abbasid Caliphate","名义臣属",0,"https://www.metmuseum.org/toah/ht/06/afw.html"],
+ [1202,1242,"Sultanate of Rum","Abbasid Caliphate","名义臣属",1,"https://github.com/Seshat-Global-History-Databank/cliopatria"],
+ [1202,1249,"Ayyubid Sultanate","Abbasid Caliphate","名义臣属",0,"https://github.com/Seshat-Global-History-Databank/cliopatria"],
+ [1243,1259,"Sultanate of Rum","Mongol Empire","藩属",0,"https://www.iranicaonline.org/articles/saljuqs/saljuqs-iii/"],
+ [1246,1263,"Emirate of Granada","Crown of Castile","藩属",0,"https://dialnet.unirioja.es/descarga/articulo/7954788.pdf#page=16"],
+ [1294,1362,"Principality of Vladimir-Suzdal","Golden Horde","册封与纳贡",1,"https://www.cambridge.org/core/books/abs/cambridge-history-of-the-mongol-empire/rus-principalities/911C3421D072F30E76F46B3AD73DCA9D"],
+ [1294,1362,"Grand Principality of Moscow","Golden Horde","册封与纳贡",0,"https://www.cambridge.org/core/books/abs/cambridge-history-of-russia/emergence-of-moscow-13591462/E3AEC1551CB231E0FCC15FD2D2C88EFE"],
+ [1376,1392,"Second Bulgarian Empire","Ottoman Empire","藩属",1,"https://hrcak.srce.hr/en/file/342790#page=8"],
+ [1385,1394,"Principality of Vladimir-Suzdal","Golden Horde","册封与纳贡",1,"https://www.cambridge.org/core/books/abs/cambridge-history-of-the-mongol-empire/rus-principalities/911C3421D072F30E76F46B3AD73DCA9D"],
+ [1385,1432,"Grand Principality of Moscow","Golden Horde","册封与纳贡",0,"https://www.cambridge.org/core/books/abs/cambridge-history-of-russia/emergence-of-moscow-13591462/E3AEC1551CB231E0FCC15FD2D2C88EFE"],
+ [1390,1401,"Moravian Serbia","Ottoman Empire","藩属",0,"https://real.mtak.hu/104328/1/Ivanovic_HHR_8_2.pdf#page=6"],
+ [1402,1428,"Principality of Moldavia","Kingdom of Poland","藩属",0,"https://www.ams.ceu.edu/2006.pdf#page=123"],
+ [1426,1453,"Kingdom of Cyprus","Mamluk Sultanate","纳贡",0,"https://www.academia.edu/24520695/The_Tribute_paid_to_the_Mamluk_Sultanate_1426_1517_The_Perspective_from_Lusignan_and_Venetian_Cyprus"]
+]
