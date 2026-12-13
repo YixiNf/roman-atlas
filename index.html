@@ -790,7 +790,7 @@ article h3{margin-top:19px}
     <div id="ticks"></div>
     <div id="track"><div id="elapsed"></div><div id="stops"></div><div id="knob"></div></div>
     <div id="timelineDate"></div>
-    <input type="range" id="scrub" aria-label="历史年份" min="0" max="2205" step="any" value="869">
+    <input type="range" id="scrub" aria-label="历史年份" min="0" max="2205" step="any" value="0">
     <div id="hoverDate" hidden></div>
    </div>
    <div id="epochs"></div>
@@ -937,7 +937,7 @@ for(const line of geoData.graticule){
  grid.moveTo(...line[0]);for(const pt of line)grid.lineTo(...pt);
 }
 let W=0,H=0,dpr=1,view,camAnim=0,hitCities=[],selection=null,active=[],previous=[],changedAt=0,fadeFrame=0;
-let t=toTime(117),year=117,playing=false,eventIdx=0;
+let t=0,year=toYear(t),playing=false,eventIdx=0;
 const portrait=()=>matchMedia("(max-width:1100px) and (min-height:610px) and (orientation:portrait)").matches;
 const small=()=>W<=760||innerHeight<=555;
 // This camera path changes scale without interpolating any political geometry.
@@ -1673,7 +1673,8 @@ function drawLegend(){
    legend+='<span class="stat"><b style="--fill:'+color+'cc;--stroke:'+line+'"></b>'+title+'</span>';
    sources.push([r[0],r[1]||-1]);
   }
-  if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
+  if(year<borders[0][0])legend+='<span class="limit">建城初期 · 城界未详</span>';
+  else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
  }
  if($('cities').checked){
   if(centerIndex()>=0)legend+='<span class="stat citykey"><span class="center">★</span>重点城市</span>';

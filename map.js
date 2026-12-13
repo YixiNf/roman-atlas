@@ -27,7 +27,7 @@ for(const line of geoData.graticule){
  grid.moveTo(...line[0]);for(const pt of line)grid.lineTo(...pt);
 }
 let W=0,H=0,dpr=1,view,camAnim=0,hitCities=[],selection=null,active=[],previous=[],changedAt=0,fadeFrame=0;
-let t=toTime(117),year=117,playing=false,eventIdx=0;
+let t=0,year=toYear(t),playing=false,eventIdx=0;
 const portrait=()=>matchMedia("(max-width:1100px) and (min-height:610px) and (orientation:portrait)").matches;
 const small=()=>W<=760||innerHeight<=555;
 // This camera path changes scale without interpolating any political geometry.

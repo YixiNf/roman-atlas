@@ -49,7 +49,8 @@ function drawLegend(){
    legend+='<span class="stat"><b style="--fill:'+color+'cc;--stroke:'+line+'"></b>'+title+'</span>';
    sources.push([r[0],r[1]||-1]);
   }
-  if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
+  if(year<borders[0][0])legend+='<span class="limit">建城初期 · 城界未详</span>';
+  else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
  }
  if($('cities').checked){
   if(centerIndex()>=0)legend+='<span class="stat citykey"><span class="center">★</span>重点城市</span>';
