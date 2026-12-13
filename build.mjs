@@ -33,6 +33,21 @@ for(let y=10;y<=70;y+=10){
 }
 const borders=JSON.parse(gunzipSync(readFileSync('data/borders.gz')));
 const powers=JSON.parse(gunzipSync(readFileSync('data/powers.gz')));
+// The two source maps of Palmyra already include Egypt. Keep the eastern
+// command within Rome until 270, then reuse the later outline until 272.
+for(const east of powers.filter(row=>row[2]==='Palmyrene Empire'&&row[0]>=261&&row[1]<=269)){
+ const west=borders.find(r=>r[0]===east[0]&&r[1]===east[1]&&r[2]==='r');
+ if(east[1]===269){
+  const reunited=borders.find(r=>r[0]===270&&r[2]==='r');
+  reunited[0]=272;
+  borders.splice(borders.indexOf(reunited),0,[270,271,...west.slice(2)]);
+  east[0]=270;east[1]=271;
+ }else{
+  powers.splice(powers.indexOf(east),1);
+ }
+ west[3]+=east[3];
+ west[4]+=east[4];
+}
 const powerNames=JSON.parse(read('data/powers.json'));
 const powerKeys=Object.keys(powerNames);
 function powerId(name){

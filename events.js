@@ -17,8 +17,37 @@ const callouts=(()=>{
   button.querySelector('time').textContent=yearName(date);
   button.querySelector('strong').textContent=summary;
   button.onclick=()=>readEvent(index);
-  notes.push({button,index,date,px,py,start,end,opacity:1,slot:-1});
+  notes.push({button,index,date,px,py,start,baseEnd:end,minEnd:Math.max(start+1.25,change+.55),
+   inView:false,end:start,opacity:1,slot:-1});
  });
+ // A tight zoom may hide the other events in a burst. Keep a historical
+ // limit as well, so zooming in cannot revive decades-old news.
+ for(const [i,note] of notes.entries()){
+  const limit=toTime(note.date)+20;
+  if(i+2<notes.length&&toTime(notes[i+2].date)<=limit){
+   note.deadline=Math.max(note.minEnd,soundtrack.seconds(limit));
+  }else note.deadline=note.baseEnd;
+ }
+ // Replay arrivals for this viewport in chronological order. A busier
+ // screen shortens only the remaining time, never reviving an expired note.
+ function schedule(){
+  let live=[];
+  for(const note of notes){
+   if(!note.inView){note.end=note.start;continue}
+   const at=note.start;
+   live=live.filter(item=>item.end>at&&item.deadline>at);
+   note.end=note.baseEnd;
+   note.rate=1;
+   live.push(note);
+   const rate=Math.min(3.4,1+.7*(live.length-1));
+   for(const item of live){
+    if(rate<=item.rate)continue;
+    item.end=Math.max(item.minEnd,at+(item.end-at)*item.rate/rate);
+    item.rate=rate;
+   }
+  }
+  for(const note of notes)note.end=Math.min(note.end,note.deadline);
+ }
  function update(){
   const now=soundtrack.seconds(t);
   let changed=false;
@@ -37,7 +66,7 @@ const callouts=(()=>{
     root.append(button);
     changed=true;
    }
-   const opacity=reduceMotion?1:Math.min(1,(end-now)/.45);
+   const opacity=reduceMotion?1:Math.min(1,(end-now)/Math.min(.45,(end-start)*.2));
    if(note.opacity!==opacity){
     note.opacity=opacity;
     button.style.opacity=opacity;
@@ -86,6 +115,13 @@ const callouts=(()=>{
   return best;
  }
  function place(can,reserve){
+  let changed=false;
+  for(const note of notes){
+   const [x,y]=point(note.px,note.py);
+   const inView=x>=0&&y>=0&&x<=W&&y<=H;
+   if(note.inView!==inView){note.inView=inView;changed=true}
+  }
+  if(changed){schedule();update()}
   const enabled=visible.size&&$('showEvents').checked&&!selection;
   root.hidden=!enabled;
   if(!enabled)return;
@@ -102,7 +138,6 @@ const callouts=(()=>{
    const {button,index,date,opacity}=note;
    const [x,y]=points[i];
    button.setAttribute('aria-current',String(index===eventIdx));
-   if(x<0||y<0||x>W||y>H){button.style.visibility='hidden';continue}
    // Keep a dated, clickable marker even in a crowded phone viewport.
    let fit;
    const compact=crowded&&(index!==eventIdx||H<220||small()&&chosenView==='all');
