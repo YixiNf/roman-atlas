@@ -28,7 +28,7 @@ for(const line of geoData.graticule){
 }
 let W=0,H=0,dpr=1,view,camAnim=0,hitCities=[],selection=null,active=[],previous=[],changedAt=0,fadeFrame=0;
 let t=0,year=toYear(t),playing=false,eventIdx=0;
-const portrait=()=>matchMedia("(max-width:1100px) and (min-height:610px) and (orientation:portrait)").matches;
+const portrait=()=>matchMedia("(max-width:1100px) and (min-height:556px) and (orientation:portrait)").matches;
 const small=()=>W<=760||innerHeight<=555;
 // This camera path changes scale without interpolating any political geometry.
 const shots=[
@@ -46,7 +46,8 @@ function automatic(){
  const next=shots.findIndex(p=>p[0]>=t),a=shots[Math.max(0,next-1)],b=shots[next];
  let mix=a===b?0:(t-a[0])/(b[0]-a[0]);mix=mix*mix*(3-2*mix);
  const [x,y,w,h]=a.slice(1).map((v,i)=>v+(b[i+1]-v)*mix);
- const side=small()||portrait()?0:Math.min(W*.27,$('story').offsetWidth+22);
+ const overlay=!portrait()&&W>540&&!$('story').classList.contains('compact');
+ const side=overlay?Math.min(W*(small() ? .44 : .27),$('story').offsetWidth+22):0;
  const scale=Math.min((W-side*.88-(small()?12:40))/w,(H-(small()?30:18))/h);
  const s=scale;
  return constrain({x:x-side*.42/s,y,s});
@@ -130,6 +131,7 @@ function labelsInView(){
   if(portrait()&&(id==='story'||id==='legend'))continue;
   reserve(el.offsetLeft-4,el.offsetTop-4,el.offsetWidth+8,el.offsetHeight+8);
  }
+ callouts.place(can,reserve);
  const text=(name,x,y,ink,halo,weight,angle=0)=>{
   labels.save();labels.translate(x,y);labels.rotate(angle*Math.PI/180);labels.textAlign='center';labels.textBaseline='middle';labels.lineJoin='round';
   labels.strokeStyle=halo;labels.lineWidth=weight;labels.strokeText(name,0,0);labels.fillStyle=ink;labels.fillText(name,0,0);labels.restore();

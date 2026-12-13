@@ -66,7 +66,7 @@ function drawLegend(){
  $('legend').innerHTML=legend;$('legend').hidden=!legend;
  $('political').setAttribute('aria-label',yearName(year)+'，'+$('legend').textContent);
 }
-function refresh(){
+function refresh(index){
  $('year').textContent=Math.abs(year);$('ad').textContent=year<0?'公元前':'公元';
  $('period').textContent=polity(year);
  updateRulers();
@@ -80,7 +80,7 @@ function refresh(){
   [...$('epochs').children].forEach((btn,i)=>btn.classList.toggle('here',i===era));prevEra=era;
  }
  for(const b of $('stops').children)b.classList.toggle('past',+b.dataset.t<=t);
- eventIdx=chosenEvent(year);
+ eventIdx=index;
  const [date,headline,copy,,,url]=events[eventIdx];
  $('headline').textContent=headline;$('copy').textContent=copy;$('eventSource').href=url;
  $('eventYear').textContent=(date===year?'本年大事':'此前大事　')+(date===year?'':yearName(date));
@@ -88,12 +88,12 @@ function refresh(){
  $('prev').disabled=eventIdx===0&&year===date;$('next').disabled=eventIdx===events.length-1;
  drawLegend();
 }
-function seek(value,mode='jump'){
+function seek(value,mode='jump',index){
  const old=year;t=clamp(value,0,maxTime);year=toYear(t);
  if(mode!=='play'&&mode!=='initial')lyrics.clear();
  if((old<627)!==(year<627))soundtrack.updateTitle(year);
  scrubber.value=t;elRatio.setProperty('--ratio',percent(t));
- const changed=year!==old||mode==='initial';
+ const changed=year!==old||mode==='initial'||index!==undefined;
  if(changed){
   clearTip();
   const next=recordsFor(year);
@@ -101,23 +101,30 @@ function seek(value,mode='jump'){
    previous=active;active=next;
    changedAt=mode==='play'&&active.length&&previous.length&&!reduceMotion?performance.now():-500;
   }
-  refresh();
+  refresh(index??(old===year?eventIdx:chosenEvent(year)));
  }
+ const notesChanged=callouts.update();
  if(mode!=='play')changedAt=-500;
  if($('follow').checked){
   const target=automatic();
   if(mode==='jump'||mode==='initial'||mode==='drag'||mode==='step')moveTo(target,mode==='jump');
   else if(!camAnim&&(Math.abs(view.s-target.s)*3500>.3||Math.abs(view.x-target.x)*view.s>.25||Math.abs(view.y-target.y)*view.s>.25)){
    view=target;displayMap();
-  }else if(changed){drawBoundaries(performance.now());labelsInView()}
- }else if(changed||mode!=='play'){drawBoundaries(performance.now());labelsInView()}
+  }else if(changed||notesChanged){
+   if(changed)drawBoundaries(performance.now());
+   labelsInView();
+  }
+ }else if(changed||notesChanged||mode!=='play'){
+  if(changed||mode!=='play')drawBoundaries(performance.now());
+  labelsInView();
+ }
 }
 function playState(on){
  playing=on;soundtrack.transport(on);playButton.innerHTML=icon(on?'pause':'play');
  playButton.title=on?'暂停':year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
 }
 function pause(){cancelAnimationFrame(frame);playState(false);if(changedAt>=0){changedAt=-500;drawBoundaries(performance.now())}}
-function go(y){pause();clearTip();seek(toTime(y));playState(false)}
+function go(y,index){pause();clearTip();seek(toTime(y),'jump',index);playState(false)}
 function tick(now){
  const dt=clamp((now-last)/1000,0,.1);last=now;
  const speed=(year<-395?54:year<-337?21:year<-215?9:year<476?10:year<1190?14:8)*Number($('speed').value);
@@ -136,14 +143,14 @@ playButton.onclick=()=>playing?pause():start();
 $('start').onclick=()=>start(true);
 function nudge(step){pause();seek(Math.floor(t)+step,'step');playState(false)}
 $('back').onclick=()=>nudge(-1);$('forward').onclick=()=>nudge(1);
-$('prev').onclick=()=>go(events[year===events[eventIdx][0]?eventIdx-1:eventIdx][0]);
-$('next').onclick=()=>go(events[eventIdx+1][0]);
+$('prev').onclick=()=>readEvent(year===events[eventIdx][0]?eventIdx-1:eventIdx);
+$('next').onclick=()=>readEvent(eventIdx+1);
 $('fold').onclick=()=>{fold(!$('story').classList.contains('compact'));if($('follow').checked)moveTo(automatic());else labelsInView()};
 $('spot').onclick=()=>{
  pause();
  const [y,title,,x,yPos,url]=events[eventIdx];
  if(small()&&!portrait())fold(true);
- if(year!==y)seek(toTime(y),'drag');
+ if(year!==y)seek(toTime(y),'drag',eventIdx);
  selection={pos:[x,yPos],title,detail:yearName(y)+' · 史料',url};
  const s=Math.max(.48,view.s);
  moveTo(constrain({x:x-(small()?0:125/s),y:yPos-30/s,s}));
@@ -197,22 +204,6 @@ for(const dialog of document.querySelectorAll('dialog')){
  };
  for(const a of dialog.querySelectorAll('a')){a.target='_blank';a.rel='noopener noreferrer'}
 }
-function buildCatalog(){
- const entries=$('entries');
- let start=-1;
- events.forEach(([y,title],i)=>{
-  const era=currentEra(y);
-  if(era!==start){const h=document.createElement('h3');h.textContent=eras[era][1];entries.append(h);start=era}
-  const b=document.createElement('button');
-  b.innerHTML='<span>'+yearName(y)+'</span>'+title;b.id='event'+i;
-  b.onclick=()=>{$('catalog').close();setFollow(true);if(!small()&&H>380)fold(false);go(y)};
-  entries.append(b);
- });
-}
-$('openTimeline').onclick=()=>{
- openDialog('catalog');document.querySelector('#entries .now')?.classList.remove('now');
- const el=$('event'+eventIdx);el.classList.add('now');el.scrollIntoView({block:'center'});
-};
 function layerMenu(show){$('layers').hidden=!show;$('openLayers').setAttribute('aria-expanded',show)}
 $('openLayers').onclick=()=>layerMenu($('layers').hidden);
 $('closeLayers').onclick=()=>layerMenu(false);
@@ -253,6 +244,7 @@ function resize(){
  $('load').hidden=true;isReady=true;
 }
 relief.decode().then(()=>{buildCatalog();resize();new ResizeObserver(resize).observe($('field'));
+ new ResizeObserver(()=>{if(isReady)labelsInView()}).observe($('lyrics'));
  // The map works on the embedded overview while the detailed terrain streams in.
  const detail=new Image();detail.fetchPriority='low';
  detail.onload=()=>{relief=detail;if(isReady)drawTerrain()};

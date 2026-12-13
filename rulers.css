@@ -93,7 +93,7 @@
 #story.compact.split #date{font-size:12px}
 #story.compact.split #year{font-size:31px}
 .compact .coin:before{inset:2px}
-@media(max-width:1100px) and (min-height:610px) and (orientation:portrait){
+@media(max-width:1100px) and (min-height:556px) and (orientation:portrait){
  .dateblock{--diameter:69px;--pair:57px;grid-template-rows:18px 35px 21px;margin-bottom:9px;border-bottom:1px solid #d6c9b299;padding:0 0 8px}
  #date,.split #date{font-size:14px;gap:4px}
  #year,.split #year{font-size:33px}
@@ -101,7 +101,7 @@
  .split #portraits{grid-row:1/4;gap:7px}
  .split #rulerNames{justify-content:flex-start;gap:14px;grid-column:1;font-size:13px}
 }
-@media(max-width:440px) and (min-height:610px) and (orientation:portrait){
+@media(max-width:440px) and (min-height:556px) and (orientation:portrait){
  .dateblock{--pair:51px}
  .split #portraits{grid-row:1/3}
  .split #rulerNames{grid-column:1/3;gap:8px;justify-content:space-between}
@@ -111,7 +111,7 @@
  .ruler{gap:3px}
  .ruler b{font-size:10px;padding:0 3px}
 }
-@media(max-height:609px){
+@media(max-height:555px),(max-height:609px) and (orientation:landscape){
  #story:not(.compact){display:flex;flex-direction:column;overflow:hidden;padding:10px 14px;top:8px;max-height:calc(100% - 18px)}
  #story:not(.compact) .dateblock{--diameter:60px;--pair:47px;grid-template-rows:17px 33px 20px;flex:none}
  #story:not(.compact) #year{font-size:31px}
@@ -123,11 +123,11 @@
  .paging{margin-right:0}
  #legend{max-width:calc(100% - 153px)}
 }
-@media(max-height:609px) and (min-width:520px){
+@media(max-height:609px) and (min-width:520px) and (orientation:landscape){
  #story:not(.compact)~#legend{left:calc(308px + var(--inset));right:auto;max-width:calc(100% - 380px - var(--inset));width:max-content}
  #story:not(.compact)~#legend .note{border:0;padding:0}
 }
-@media(max-height:609px) and (max-width:519px){
+@media(max-height:555px) and (max-width:519px){
  #story:not(.compact){max-height:calc(100% - 95px)}
 }
 @media(max-height:420px){

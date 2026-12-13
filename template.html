@@ -39,6 +39,7 @@
   <canvas id="places" role="img" aria-label="城市与地名，可拖动和缩放"></canvas>
   <div id="load">正在绘制地中海…</div>
   <div class="vignette"></div>
+  <div id="callouts" role="group" aria-label="地区事件"></div>
   <div id="compass" aria-hidden="true"></div>
   <div id="scale"><span></span><b></b></div>
   <div id="maptools">
@@ -79,6 +80,7 @@
    <div class="row"><h3>地图图层</h3><button aria-label="关闭图层" id="closeLayers"><i data-icon="x"></i></button></div>
    <div class="captionLight"><label for="layerTransparency">歌词背景透明度</label><input type="range" id="layerTransparency" min="0" max="100" value="70"><output for="layerTransparency">70%</output></div>
    <label>疆域色块<input type="checkbox" id="territory" checked></label>
+   <label>地区事件气泡<input type="checkbox" id="showEvents" checked></label>
    <label>古代城市<input type="checkbox" id="cities" checked></label>
    <label>地区与海域名称<input type="checkbox" id="labels" checked></label>
    <label>叠加 117 年极盛边界<input type="checkbox" id="peak"></label>
@@ -122,7 +124,13 @@
  </form>
 </dialog>
 <dialog id="catalog" aria-labelledby="indexTitle">
- <div class="row"><h2 id="indexTitle">大事年表</h2><button data-close aria-label="关闭年表"><i data-icon="x"></i></button></div>
+ <div class="catalogHead">
+  <div class="row"><h2 id="indexTitle">大事年表 <small id="totalEvents"></small></h2><button data-close aria-label="关闭年表"><i data-icon="x"></i></button></div>
+  <div class="catalogFilter">
+   <input id="eventSearch" type="search" placeholder="搜索年份、地区或事件" aria-label="搜索年份、地区或事件">
+   <label><input type="checkbox" id="onlyNotes">仅看气泡</label>
+  </div>
+ </div>
  <div id="entries"></div>
 </dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
@@ -130,6 +138,8 @@
  <article>
  <h3>探索地图</h3>
  <p>点击「从建城播放」，从公元前 753 年启程。拖动时间轴，点菱形看大事，或点年份直接跳转。空格播放或暂停，左右方向键逐年移动，按住 Shift 可一次移动十年。</p>
+ <p>地图上可以同时显示多条地区事件。每个气泡从事发当年开始显示，随时间轴独立淡出。暂停可留住当前气泡，点击气泡可回到事发当年，查看详情和出处。</p>
+ <p>在「大事年表」中搜索地名或年份，勾选「仅看气泡」可筛选地区事件。你也可以在「图层」中关闭气泡。</p>
  <p>拖动地图平移，滚轮或双指缩放。点右下角的定位键恢复自动跟随。在「图层」中可叠加 117 年的疆域作对比。</p>
  <h3>历代统治者</h3>
  <p>点击人物查看史料。剪影由 ImageGen 绘制，通常展示年末主要在位者。分治时左西右东，四帝共治时展示两位正帝。王冠、元老院和空座分别表示王政、共和与帝位空缺。</p>

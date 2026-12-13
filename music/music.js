@@ -262,5 +262,5 @@ const soundtrack=(()=>{
  $('disableMusic').onclick=()=>{stopPreview();updateEnabled(false);tune.close()};
  $('speed').addEventListener('change',()=>{if(playing&&enabled)transport(true)});
  updateEnabled(!!window.AudioContext);
- return {time,transport,stopPreview,updateTitle};
+ return {time,seconds,transport,stopPreview,updateTitle};
 })();

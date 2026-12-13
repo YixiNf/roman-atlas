@@ -1,0 +1,181 @@
+const callouts=(()=>{
+ const root=$('callouts');
+ const notes=[],visible=new Set();
+ events.forEach(([date,title,,px,py,,place,summary,frame],index)=>{
+  if(!place)return;
+  // Measure each reading window in playback seconds. A delayed border
+  // change extends the same note instead of triggering it a second time.
+  const start=soundtrack.seconds(toTime(date));
+  const change=frame?soundtrack.seconds(toTime(frame)):start;
+  const end=Math.max(start+3+summary.length*.1,change+3);
+  const button=document.createElement('button');
+  button.className='eventBubble'+(date>=476?' east':'');
+  button.title='回到'+yearName(date)+' · '+title;
+  button.setAttribute('aria-label',place+' '+yearName(date)+' '+summary);
+  button.innerHTML='<span><b></b><time></time>'+icon('right')+'</span><strong></strong>';
+  button.querySelector('b').textContent=place;
+  button.querySelector('time').textContent=yearName(date);
+  button.querySelector('strong').textContent=summary;
+  button.onclick=()=>readEvent(index);
+  notes.push({button,index,date,px,py,start,end,opacity:1,slot:-1});
+ });
+ function update(){
+  const now=soundtrack.seconds(t);
+  let changed=false;
+  for(const note of notes){
+   const {button,start,end}=note;
+   if(now<start||now>=end){
+    if(visible.delete(note)){
+     button.remove();
+     note.slot=-1;
+     changed=true;
+    }
+    continue;
+   }
+   if(!visible.has(note)){
+    visible.add(note);
+    root.append(button);
+    changed=true;
+   }
+   const opacity=reduceMotion?1:Math.min(1,(end-now)/.45);
+   if(note.opacity!==opacity){
+    note.opacity=opacity;
+    button.style.opacity=opacity;
+    changed=true;
+   }
+  }
+  return changed;
+ }
+ function position(note,x,y,points,can,placed,radius){
+  const w=note.button.offsetWidth,h=note.button.offsetHeight;
+  const gap=small()?radius+9:32;
+  const left=clamp(x-w/2,10,W-w-10);
+  const side=clamp(y-h/2,10,H-h-10),right=x+gap,west=x-gap-w;
+  const positions=[[left,y-gap-h],[left,y+gap],[right,side],[west,side]];
+  for(const a of [x-w+15,x-15,right,west])positions.push([a,y-gap-h],[a,y+gap]);
+  for(const offset of [h+9,2*(h+9),3*(h+9)]){
+   for(const a of [left,west,right,west-offset,right+offset]){
+    const ax=clamp(a,10,W-w-10);
+    positions.push([ax,Math.max(10,side-offset)],[ax,Math.min(H-h-10,side+offset)]);
+   }
+  }
+  const fits=([a,b])=>can(a,b,w,h)&&!points.some(([px,py])=>
+   px>a-radius-4&&px<a+w+radius+4&&py>b-radius-4&&py<b+h+radius+4);
+  // Prefer a clear line to the anchor, especially for nearby events.
+  const clearPath=([a,b])=>{
+   const dx=clamp(x,a+6,a+w-6)-x,dy=clamp(y,b+2,b+h-2)-y;
+   const length=Math.hypot(dx,dy);
+   for(let d=12;d<length;d+=8){
+    const px=x+dx*d/length,py=y+dy*d/length;
+    if(placed.some(([l,t,r,b])=>px>l&&px<r&&py>t&&py<b))return false;
+   }
+   return true;
+  };
+  if(!camAnim&&note.slot>=0&&fits(positions[note.slot])&&clearPath(positions[note.slot]))return positions[note.slot];
+  note.slot=positions.findIndex(p=>fits(p)&&clearPath(p));
+  if(note.slot<0)note.slot=positions.findIndex(fits);
+  if(note.slot>=0||!note.button.classList.contains('stamp'))return positions[note.slot];
+  // On very short screens a free gap can fall between the usual slots.
+  let best,distance=Infinity;
+  for(let a=Math.max(9,left-160);a<W-w-7&&a<=left+160;a+=8){
+   for(let b=Math.max(9,side-160);b<H-h-5&&b<=side+160;b+=6){
+    const d=(a-left)**2+(b-side)**2;
+    if(d<distance&&fits([a,b])){best=[a,b];distance=d}
+   }
+  }
+  return best;
+ }
+ function place(can,reserve){
+  const enabled=visible.size&&$('showEvents').checked&&!selection;
+  root.hidden=!enabled;
+  if(!enabled)return;
+  const order=[...visible];
+  const crowded=small()&&order.length>=4;
+  if(!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
+  const points=order.map(({px,py})=>point(px,py));
+  const placed=[];
+  const radius=crowded?7:11;
+  const pad=crowded?4:6;
+  for(const [i,note] of order.entries()){
+   const {button,index,date,opacity}=note;
+   const [x,y]=points[i];
+   button.setAttribute('aria-current',String(index===eventIdx));
+   if(x<0||y<0||x>W||y>H){button.style.visibility='hidden';continue}
+   // Keep a dated, clickable marker even in a crowded phone viewport.
+   let fit;
+   const compact=crowded&&(index!==eventIdx||H<220);
+   for(let level=compact?1:0;level<=2;level++){
+    button.classList.toggle('brief',level>=1);
+    button.classList.toggle('stamp',level===2);
+    fit=position(note,x,y,points,can,placed,radius);
+    if(fit)break;
+   }
+   button.style.visibility=fit?'visible':'hidden';
+   if(!fit)continue;
+   const [a,b]=fit,w=button.offsetWidth,h=button.offsetHeight;
+   button.style.transform='translate('+Math.round(a)+'px,'+Math.round(b)+'px)';
+   reserve(a-pad,b-pad,w+pad*2,h+pad*2);
+   placed.push([a,b,a+w,b+h]);
+   const endX=clamp(x,a+6,a+w-6),endY=clamp(y,b+2,b+h-2);
+   const color=date>=476?'#563453':'#792f23';
+   labels.save();
+   labels.globalAlpha=opacity;
+   labels.beginPath();labels.moveTo(x,y);labels.lineTo(endX,endY);
+   labels.lineWidth=3;labels.strokeStyle='#fff3d6';labels.stroke();
+   labels.lineWidth=1.5;labels.strokeStyle=color;labels.stroke();
+   labels.beginPath();labels.arc(x,y,radius,0,Math.PI*2);
+   labels.fillStyle='#fff0d8c9';labels.fill();
+   labels.lineWidth=4;labels.strokeStyle='#ffefd4';labels.stroke();
+   labels.lineWidth=1.8;labels.strokeStyle=color;labels.stroke();
+   labels.beginPath();labels.arc(x,y,radius/2.75,0,Math.PI*2);labels.fillStyle=color;labels.fill();
+   labels.restore();
+  }
+ }
+ return {update,place};
+})();
+
+function readEvent(index){
+ const [date]=events[index];
+ if(!portrait())fold(false);
+ go(date,index);
+}
+
+function buildCatalog(){
+ const entries=$('entries'),filter=$('eventSearch'),onlyNotes=$('onlyNotes');
+ function list(){
+  const query=filter.value.trim().replace(/\s+/g,'');
+  const dateQuery=query.match(/^(?:公元)?(前|-)?(\d+)年?$/);
+  const fragment=document.createDocumentFragment();
+  let start=-1,total=0;
+  events.forEach(([y,title,body,,,,place,summary],i)=>{
+   if(onlyNotes.checked&&!place)return;
+   if(dateQuery){
+    const n=Number(dateQuery[2]);
+    if(Math.abs(y)!==n||dateQuery[1]&&y>0||query.startsWith('公元')&&!dateQuery[1]&&y<0)return;
+   }else if(query&&![title,body,place,summary].some(s=>s?.includes(query)))return;
+   const era=currentEra(y);
+   if(era!==start){
+    const h=document.createElement('h3');h.textContent=eras[era][1];fragment.append(h);start=era;
+   }
+   const b=document.createElement('button');
+   const date=document.createElement('span');date.textContent=yearName(y);
+   b.append(date,title);b.id='event'+i;
+   if(i===eventIdx)b.className='now';
+   if(place){
+    const region=document.createElement('small');
+    region.innerHTML=icon('pin');region.append(place);b.append(region);
+   }
+   b.onclick=()=>{$('catalog').close();setFollow(true);readEvent(i)};
+   fragment.append(b);total++;
+  });
+  $('totalEvents').textContent=total+' 条';
+  entries.replaceChildren(fragment);
+  if(!total)entries.textContent='没有匹配的事件，请换个关键词。';
+  entries.scrollTop=0;
+ }
+ filter.oninput=list;onlyNotes.onchange=list;
+ $('openTimeline').onclick=()=>{
+  list();openDialog('catalog');
+  $('event'+eventIdx)?.scrollIntoView({block:'center'});
+ };
+}
