@@ -10,8 +10,7 @@ export function regnalData(){
  const marks=new Map();
  for(const [sheet,names] of Object.entries(figures)){
   const {size:[width,height],cells}=bounds[sheet];
-  const asset=readFileSync('data/portraits/'+sheet+'.webp').toString('base64');
-  css+='\n.bust.'+sheet+'{background-image:url(data:image/webp;base64,'+asset+')}';
+  css+='\n.bust.'+sheet+'{background-image:url(./'+sheet+'.webp)}';
   names.forEach((name,i)=>{
    const [x,y,w,h]=cells[i];
    if(marks.has(name)||x<0||y<0||w<=0||h<=0||x+w>width||y+h>height)throw Error('剪影区域无效 '+name);

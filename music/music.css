@@ -1,0 +1,67 @@
+#tuneButton{position:relative}
+#tuneButton.enabled{color:var(--ruby)}
+#tuneButton.enabled:after{content:'';position:absolute;right:1px;top:5px;background:var(--ruby);width:5px;height:5px;border-radius:100%}
+#tune{width:465px;max-height:92dvh}
+.tuneContent{padding:14px 24px 21px}
+.tuneHint,#musicError{color:var(--muted);font-size:13px;line-height:1.65;margin:0}
+#musicError{color:var(--ruby);margin-top:5px}
+#tune .piece{padding:14px 0;border-bottom:1px solid var(--edge);--accent:var(--ruby)}
+#tune #piece1{--accent:#69427c;border-bottom:0}
+.pieceHead,.pieceLine,.mixControls,.mixControls label,.mixHeading,.mixMarks,.mixActions,.piece label{display:flex;align-items:center;gap:8px}
+.pieceHead strong{color:var(--accent);font:700 18px var(--serif)}
+.pieceHead span{font-size:12px;color:var(--muted);border-left:1px solid var(--edge);padding-left:8px}
+.pieceHead button,.resetPiece{color:var(--accent);margin-left:auto;font-size:13px}
+.pieceHead button{padding:5px 14px;border-radius:4px;border:1px solid var(--edge);background:#fffdf5}
+.pieceLine{margin-top:4px}
+.pieceLine span{font-size:13px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;min-width:0}
+.piece label{font-size:13px;margin-top:8px}
+.piece label small{margin-left:auto;color:var(--muted);font-size:12px}
+.piece input[type=number]{width:82px;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:#fffdf8}
+#mixPanel{border-radius:6px;background:#efe7d89c;padding:12px 15px 14px;margin:0 0 12px}
+.mixMarks,.mixHeading,.mixControls{justify-content:space-between}
+.mixHeading{font-size:13px}
+#mixStatus{font-weight:600;color:#7c5736}
+#mixStrip{position:relative;background:linear-gradient(to right,#a33929,#c98868 46%,#edd9be 49%,#a786aa 52%,#704283);height:5px;margin:13px 0 7px;border-radius:4px}
+#mixCursor{position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#b78c4e;border:2px solid var(--paper);box-shadow:0 0 0 1px #774b2d;width:11px;height:11px}
+.mixMarks{font-size:11px;color:#675340}
+.mixControls{margin-top:13px}
+.mixControls label{min-width:0;font-size:12px;gap:5px;white-space:nowrap}
+#mixVol{min-width:43px;width:98px;accent-color:#953628;margin:0}
+#mixLevel{width:32px;text-align:right;font-variant-numeric:tabular-nums}
+#audition{padding:6px 10px;border:1px solid #cdb598;background:#fffaf1;color:var(--ruby);border-radius:4px;font-size:13px}
+#audition svg{width:14px;height:14px}
+.mixActions{margin-top:13px}
+.mixActions button{border:1px solid var(--edge);border-radius:5px;padding:9px 14px}
+#tune #disableMusic{width:auto;margin-left:auto;margin-right:15px;font-size:13px;color:var(--ruby)}
+#watchTransition{color:#74472f;background:#fffaf1;flex:1}
+#applyMusic{background:var(--ruby);color:var(--paper);border-color:var(--ruby);flex:1}
+#applyMusic:hover{background:#752420}
+#musicStart{width:100%;margin-top:10px;color:var(--ruby);font-size:13px;padding:4px}
+#musicStart svg{width:15px;height:15px}
+#songCredit{font:600 15px/1.6 var(--serif);color:#785e40}
+.mixMarks span:last-child{text-align:right}
+.mixMarks span:first-child,.mixMarks span:last-child{flex:1}
+#tuneButton.enabled.greek{color:#69427c}
+#tuneButton.enabled.greek:after{background:#69427c}
+@media(max-width:1010px){.duration{display:none}}
+@media(max-width:430px){
+ .tuneContent{padding:10px 15px 16px}
+ #tune .row{padding:10px 15px}
+ #tune .piece{padding:10px 0}
+ #mixPanel{padding:10px}
+ #mixVol{width:18vw}
+ .pieceHead{gap:6px}
+ .pieceHead strong{font-size:16px}
+ .pieceHead button{font-size:12px;padding:5px 7px}
+ .mixMarks{gap:2px}
+ .mixControls label{font-size:11px}
+ #audition{padding:6px;gap:4px}
+}
+@media(max-width:350px){
+ #tune .pieceHead span{padding-left:5px}
+ #mixLevel{display:none}
+ .mixActions button{padding:9px 6px}
+ .mixControls{gap:4px}
+ #tune .pieceHead{gap:4px}
+ #tune .pieceHead button{padding:5px}
+}

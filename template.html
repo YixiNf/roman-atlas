@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f3e9">
-<meta name="description" content="从公元前 753 年罗马建城到 1453 年君士坦丁堡陷落，沿时间轴探索罗马疆域、历代皇帝与历史事件。">
+<meta name="description" content="从公元前 753 年罗马建城到 1453 年君士坦丁堡陷落，沿时间轴看罗马版图变迁，听《战神之子》从拉丁语唱到希腊语，配简体中文字幕。">
+<link rel="preload" href="./principate.webp" as="image">
 <title>罗马疆域史 · 公元前 753 年至公元 1453 年</title>
 <style>/*STYLE*/</style>
 </head>
@@ -24,6 +25,7 @@
  </div>
  <nav aria-label="地图工具">
   <button id="openTimeline" title="大事年表" aria-label="大事年表"><i data-icon="book"></i><span>大事年表</span></button>
+  <button id="tuneButton" title="地图配乐" aria-label="地图配乐" aria-haspopup="dialog"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="5.8" cy="18.6" rx="3.2" ry="2.6"/><ellipse cx="17.8" cy="15.6" rx="3.2" ry="2.6"/></svg></i><span>配乐</span></button>
   <button id="openLayers" aria-expanded="false" title="图层" aria-label="图层"><i data-icon="layers"></i><span>图层</span></button>
   <button id="openAbout" title="图说与来源" aria-label="图说与来源"><i data-icon="info"></i><span>图说与来源</span></button>
   <span class="separator"></span><button id="full" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
@@ -46,6 +48,7 @@
    </div>
    <button id="recenter" title="跟随疆域调整视野" aria-label="跟随疆域调整视野" aria-pressed="true"><i data-icon="focus"></i></button>
   </div>
+  <div id="lyrics" hidden aria-label="同步歌词" role="group"><span></span><strong lang="zh-Hans"></strong></div>
   <div id="tip" hidden></div>
   </div>
   <aside id="story">
@@ -74,6 +77,7 @@
   <div id="legend"></div>
   <div id="layers" class="popover" hidden>
    <div class="row"><h3>地图图层</h3><button aria-label="关闭图层" id="closeLayers"><i data-icon="x"></i></button></div>
+   <div class="captionLight"><label for="layerTransparency">歌词背景透明度</label><input type="range" id="layerTransparency" min="0" max="100" value="70"><output for="layerTransparency">70%</output></div>
    <label>疆域色块<input type="checkbox" id="territory" checked></label>
    <label>古代城市<input type="checkbox" id="cities" checked></label>
    <label>地区与海域名称<input type="checkbox" id="labels" checked></label>
@@ -103,6 +107,7 @@
   </div>
  </section>
 </main>
+<!--MUSIC-->
 <dialog id="rulers" aria-labelledby="rulerTitle">
  <div class="row"><h2 id="rulerTitle"></h2><button data-close aria-label="关闭人物详情"><i data-icon="x"></i></button></div>
  <div id="rulerList"></div>
@@ -133,6 +138,7 @@
  <p>疆域随历史分期更新，图例标出资料年代。117 年后的东部撤军、三世纪重新统一等变化在原图上稍有滞后。点古城或事件旁的「出处」可查阅史料。</p>
  <p>疆域取自 Bennett 等人与 Seshat 的 <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a>，经投影、简化和海岸校正，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。</p>
  <p>底图由 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 地形和水系数据绘制。古城坐标来自 <a href="https://pleiades.stoa.org/">Pleiades contributors</a>，地名译为中文，采用 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> 许可。</p>
+ <p>配乐选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。歌词按原唱听写，附简体中文翻译。</p>
  </article>
 </dialog>
 <script>/*DATA*/</script>

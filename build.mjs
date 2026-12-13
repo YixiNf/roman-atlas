@@ -1,5 +1,5 @@
 import {regnalData} from './regnal-data.mjs';
-import {readFileSync, writeFileSync} from 'node:fs';
+import {copyFileSync, readFileSync, writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {geoConicConformal} from 'd3-geo';
@@ -32,9 +32,31 @@ for(let y=10;y<=70;y+=10){
  graticule.push(points);
 }
 const borders=JSON.parse(gunzipSync(readFileSync('data/borders.gz')));
-const terrain=readFileSync('data/terrain.webp').toString('base64');
+// Share repeated rings across years, and repeated coastline fragments across rings.
+// The space after a coordinate ending in 0 is a stable, path-relative split point.
+const parts=new Map(),rings=new Map();
+function intern(dictionary,key){
+ if(!dictionary.has(key))dictionary.set(key,dictionary.size);
+ return dictionary.get(key);
+}
+const eras=borders.map(([a,b,c,d,path])=>[a,b,c,d,path.split(/(?<=Z)/).map(ring=>intern(rings,ring))]);
+const outlines=[...rings.keys()].map(ring=>ring.split(/(?<=0 )/).map(part=>intern(parts,part)));
+const packed=JSON.stringify([[...parts.keys()],outlines,eras]);
+const terrain=readFileSync('data/overview.webp').toString('base64');
 const {css,rulers}=regnalData();
-const data='const geoData='+JSON.stringify({cities,events,regions,graticule,borders,terrain,rulers}).replaceAll('<','\\u003c')+';';
-const html=read('template.html').replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css).replace('/*DATA*/',()=>data).replace('/*CODE*/',()=>read('art.js')+'\n'+read('map.js')+'\n'+read('rulers.js')+'\n'+read('app.js'));
+const data='const geoData='+JSON.stringify({cities,events,regions,graticule,rulers,terrain}).replaceAll('<','\\u003c')+`;
+geoData.borders=(([parts,rings,eras])=>{
+ const outlines=rings.map(r=>r.map(i=>parts[i]).join(''));
+ return eras.map(([a,b,c,d,path])=>[a,b,c,d,path.map(i=>outlines[i]).join('')]);
+})(${packed});`;
+copyFileSync('data/terrain.webp','terrain.webp');
+for(const sheet of Object.keys(JSON.parse(read('data/portraits/figures.json')))){
+ copyFileSync('data/portraits/'+sheet+'.webp',sheet+'.webp');
+}
+const html=read('template.html')
+ .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n')
+ .replace('<!--MUSIC-->',()=>read('music/music.html'))
+ .replace('/*DATA*/',()=>data)
+ .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('app.js')].join('\n'));
 writeFileSync('index.html',html);
 console.log('Built',html.length,'chars,',borders.length,'time slices,',events.length,'events');

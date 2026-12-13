@@ -20,7 +20,7 @@ function shapeOf(record){
 }
 const largest=recordsFor(117)[0];
 const map=$('places'), terrain=$('terrain').getContext('2d',{alpha:false}), border=$('political').getContext('2d'), labels=map.getContext('2d');
-const relief=new Image();
+let relief=new Image();
 relief.src='data:image/webp;base64,'+geoData.terrain;
 const grid=new Path2D();
 for(const line of geoData.graticule){
@@ -125,7 +125,7 @@ function labelsInView(){
  clear(labels);
  const blocked=[],reserve=(x,y,w,h)=>blocked.push([x,y,x+w,y+h]);
  const can=(x,y,w,h)=>x>7&&y>8&&x+w<W-7&&y+h<H-5&&!blocked.some(([a,b,c,d])=>x<c&&x+w>a&&y<d&&y+h>b);
- for(const id of ['story','legend','maptools','compass','scale']){
+ for(const id of ['story','legend','maptools','compass','scale','lyrics']){
   const el=$(id);
   if(portrait()&&(id==='story'||id==='legend'))continue;
   reserve(el.offsetLeft-4,el.offsetTop-4,el.offsetWidth+8,el.offsetHeight+8);

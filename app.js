@@ -89,6 +89,8 @@ function refresh(){
 }
 function seek(value,mode='jump'){
  const old=year;t=clamp(value,0,maxTime);year=toYear(t);
+ if(mode!=='play'&&mode!=='initial')lyrics.clear();
+ if((old<627)!==(year<627))soundtrack.updateTitle(year);
  scrubber.value=t;elRatio.setProperty('--ratio',percent(t));
  const changed=year!==old||mode==='initial';
  if(changed){
@@ -110,7 +112,7 @@ function seek(value,mode='jump'){
  }else if(changed||mode!=='play'){drawBoundaries(performance.now());labelsInView()}
 }
 function playState(on){
- playing=on;playButton.innerHTML=icon(on?'pause':'play');
+ playing=on;soundtrack.transport(on);playButton.innerHTML=icon(on?'pause':'play');
  playButton.title=on?'暂停':year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
 }
 function pause(){cancelAnimationFrame(frame);playState(false);if(changedAt>=0){changedAt=-500;drawBoundaries(performance.now())}}
@@ -118,7 +120,7 @@ function go(y){pause();clearTip();seek(toTime(y));playState(false)}
 function tick(now){
  const dt=clamp((now-last)/1000,0,.1);last=now;
  const speed=(year<-395?54:year<-337?21:year<-215?9:year<476?10:year<1190?14:8)*Number($('speed').value);
- seek(t+dt*speed,'play');
+ seek(soundtrack.time()??(t+dt*speed),'play');
  if(t>=maxTime){pause();return}
  frame=requestAnimationFrame(tick);
 }
@@ -217,7 +219,7 @@ document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#layers,#openLayers'))layerMenu(false);
  if(selection&&!e.target.closest('#tip,#places')){clearTip();labelsInView()}
 });
-for(const input of $('layers').querySelectorAll('input'))input.onchange=()=>{
+for(const input of $('layers').querySelectorAll('input[type=checkbox]'))input.onchange=()=>{
  clearTip();
  if(input.id==='follow'){setFollow(input.checked);if(input.checked)moveTo(automatic());return}
  drawLegend();drawBoundaries(performance.now());labelsInView();
@@ -236,7 +238,7 @@ document.onkeydown=e=>{
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();nudge((e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1))}
  if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?-753:1453)}
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing)pause();soundtrack.stopPreview()}});
 function resize(){
 
  W=map.clientWidth;H=map.clientHeight;
@@ -249,6 +251,10 @@ function resize(){
  if(!$('follow').checked)moveTo(constrain(view),false);
  $('load').hidden=true;isReady=true;
 }
-relief.decode().then(()=>{buildCatalog();resize();new ResizeObserver(resize).observe($('field'))}).catch(err=>{
+relief.decode().then(()=>{buildCatalog();resize();new ResizeObserver(resize).observe($('field'));
+ // The map works on the embedded overview while the detailed terrain streams in.
+ const detail=new Image();detail.fetchPriority='low';
+ detail.onload=()=>{relief=detail;if(isReady)drawTerrain()};
+ detail.src='./terrain.webp';}).catch(err=>{
  $('load').hidden=false;$('load').textContent='地图加载失败，请用新版浏览器重新打开。';console.error(err)
 });

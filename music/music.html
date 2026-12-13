@@ -1,0 +1,38 @@
+<dialog id="tune" aria-labelledby="tuneTitle">
+ <div class="row"><h2 id="tuneTitle">地图配乐</h2><button id="disableMusic" hidden>关闭配乐</button><button data-close aria-label="关闭配乐设置"><i data-icon="x"></i></button></div>
+ <div class="tuneContent">
+  <div class="lyricSettings">
+   <p class="tuneHint" id="songCredit">《战神之子》 · Farya Faraji</p>
+   <label><input type="checkbox" id="lyricToggle" checked>双语歌词</label>
+  </div>
+  <section class="piece" id="piece0">
+   <div class="pieceHead"><strong>古典罗马</strong><span>拉丁语</span><button id="choose0">换曲</button></div>
+   <input id="file0" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden>
+   <div class="pieceLine"><span id="track0">Sons of Mars</span><button class="resetPiece" id="reset0" hidden>恢复原唱</button></div>
+   <label id="cueRow0" hidden>收尾点 <input type="number" id="cue0" step="any" min="0" inputmode="decimal"> 秒 <small id="len0"></small></label>
+  </section>
+  <section class="piece" id="piece1">
+   <div class="pieceHead"><strong>东罗马</strong><span>希腊语</span><button id="choose1">换曲</button></div>
+   <input id="file1" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden>
+   <div class="pieceLine"><span id="track1">The Shadows over Me · 拜占庭希腊语版</span><button class="resetPiece" id="reset1" hidden>恢复原唱</button></div>
+   <label id="cueRow1" hidden>起唱点 <input type="number" id="cue1" step="any" min="0" inputmode="decimal"> 秒 <small id="len1"></small></label>
+  </section>
+  <div id="mixPanel">
+   <div class="mixHeading"><span>希拉克略时期</span><span id="mixStatus">尼尼微之战</span></div>
+   <div id="mixStrip" aria-hidden="true"><span id="mixCursor" hidden></span></div>
+   <div class="mixMarks"><span>拉丁语</span><span>627 年接唱</span><span>希腊语</span></div>
+   <div class="mixControls">
+    <button id="audition"><i data-icon="play"></i><span>试听 12 秒</span></button>
+    <label>音量 <input type="range" min="0" max="100" value="40" id="mixVol"><output id="mixLevel" for="mixVol">40%</output></label>
+   </div>
+  </div>
+  <div class="captionLight"><label for="musicTransparency">歌词背景透明度</label><input type="range" id="musicTransparency" min="0" max="100" value="70"><output for="musicTransparency">70%</output></div>
+  <div class="musicNote">
+   <div id="lyricPreview" role="group" aria-label="试听歌词" hidden><span></span><strong lang="zh-Hans"></strong></div>
+   <p id="musicHelp" class="tuneHint">点「从建城听全曲」，跟随双语歌词看完罗马史。</p>
+  </div>
+  <p id="musicError" role="alert" hidden></p>
+  <div class="mixActions"><button id="watchTransition">看地图过渡</button><button id="applyMusic">从当前年份播放</button></div>
+  <button id="musicStart"><i data-icon="restart"></i>从建城听全曲</button>
+ </div>
+</dialog>
