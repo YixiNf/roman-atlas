@@ -1,0 +1,40 @@
+import {regnalData} from './regnal-data.mjs';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {fileURLToPath} from 'node:url';
+import {geoConicConformal} from 'd3-geo';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+const read=name=>readFileSync(name,'utf8');
+const project=geoConicConformal().parallels([31,49]).center([0,40]).rotate([-18,0]).scale(6371).translate([0,0]);
+const xy=(x,y)=>project([x,y]).map(n=>+n.toFixed(2));
+const start=[-753,-650,-753,-331,-300,47,-43,-753,-753,-400,-300,-200,-218,-16,-315,-753,-730,-470,-400,-225,-600,-753,-100,-753,-600,-753,-350,-400,-400,1249];
+const cities=JSON.parse(read('data/cities.json')).map(([name,x,y,url],i)=>[name,...xy(x,y),url,start[i]]);
+const events=JSON.parse(read('chronicle.json')).map(([time,title,body,x,y,url])=>[time,title,body,...xy(x,y),url]);
+const regions=[
+ ['大西洋',-17,40,-66,0],['地中海',17.3,35,-4,0],['黑海',34,43.28,-8,0],['里海',50.6,41,-80,0],['红海',36.6,23.7,48,0],['北海',3,55,-2,0],
+ ['第勒尼安海',12,39.7,24,1],['爱琴海',25.2,38.7,-45,1],['亚得里亚海',15.85,43,32,1],['爱奥尼亚海',18.8,37.3,-14,1],
+ ['高卢',1.6,47.15,-12,2],['伊比利亚',-4.1,40.87,-14,2],['意大利',13.7,42.87,33,2],['日耳曼尼亚',12.8,51.3,-5,2],['不列颠',-2.35,53.37,-15,2],
+ ['达契亚',24.1,46.4,-5,2],['小亚细亚',33.35,39.4,-8,2],['叙利亚',38.65,34.52,-14,2],['埃及',29.5,27.9,-5,2],
+ ['阿拉伯半岛',44.8,26,-15,3],['撒哈拉沙漠',4.8,26.1,0,3],['北非',5,34.5,-8,2],['美索不达米亚',42.85,34.85,36,2],
+ ['斯堪的纳维亚',14.2,60,0,3],['爱尔兰',-8.15,53.2,0,3],['伊朗高原',54,32,0,3],['亚美尼亚',44.1,40,-12,2],['高加索山脉',44.8,42.85,17,3],
+ ['阿尔卑斯山脉',9.5,46.6,-7,4],['西西里',14,37.62,2,4],['克里特',24.9,35.25,-3,4],['撒丁',9,40.3,0,4],['科西嘉',9,42.2,0,4],['巴尔干半岛',21.65,43.01,-5,4],
+ ['色雷斯',25.25,41.76,-3,4],['马其顿',22.14,41,0,4],['拉丁姆',12.97,41.65,-5,5],['伊特鲁里亚',11.77,42.89,-16,5],['坎帕尼亚',14.83,41,13,5],['亚平宁山脉',13.55,42.31,44,5]
+].map(([name,x,y,a,type])=>[name,...xy(x,y),a,type]);
+const graticule=[];
+for(let x=-80;x<=115;x+=10){
+ let points=[];
+ for(let y=2;y<=78;y++) points.push(xy(x,y));
+ graticule.push(points);
+}
+for(let y=10;y<=70;y+=10){
+ let points=[];
+ for(let x=-80;x<=115;x++) points.push(xy(x,y));
+ graticule.push(points);
+}
+const borders=JSON.parse(gunzipSync(readFileSync('data/borders.gz')));
+const terrain=readFileSync('data/terrain.webp').toString('base64');
+const {css,rulers}=regnalData();
+const data='const geoData='+JSON.stringify({cities,events,regions,graticule,borders,terrain,rulers}).replaceAll('<','\\u003c')+';';
+const html=read('template.html').replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css).replace('/*DATA*/',()=>data).replace('/*CODE*/',()=>read('art.js')+'\n'+read('map.js')+'\n'+read('rulers.js')+'\n'+read('app.js'));
+writeFileSync('index.html',html);
+console.log('Built',html.length,'chars,',borders.length,'time slices,',events.length,'events');
