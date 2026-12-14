@@ -31,11 +31,13 @@
 
 静态部署只需根目录的 `index.html`、`sons-of-mars.mp3` 和 8 个 `.webp` 文件。配乐在首次播放或打开配乐面板时加载。
 
-### 发布和回滚 GitHub Pages
+### 发布和回滚
 
 1. **保存版本**　将构建好的网页和资源随源码提交到 `main`。在 [Releases](https://github.com/YixiNf/roman-atlas/releases/new) 创建新标签（如 `v2.1`），确认目标提交后点 **Publish release**。这一步不会改变网站。
-2. **上线**　打开 [发布罗马疆域史](https://github.com/YixiNf/roman-atlas/actions/workflows/deploy.yml)，点 **Run workflow**，分支保留 `main`，填入完整的[标签名](https://github.com/YixiNf/roman-atlas/tags)，再点 **Run workflow**。成功后打开[主站](https://yixinf.github.io/roman-atlas/)核对。
-3. **回滚**　用同一按钮填写旧标签（如 `v1`）。网站直接使用该标签保存的静态文件，`main` 的开发进度不变。
+2. **上线**　打开 [发布罗马疆域史](https://github.com/YixiNf/roman-atlas/actions/workflows/deploy.yml)，点 **Run workflow**。分支保留 `main`，填写[标签名](https://github.com/YixiNf/roman-atlas/tags)，选择「全部平台」「GitHub Pages」或「魔搭创空间」，再点 **Run workflow**。
+3. **回滚或补发**　用同一按钮选择目标平台。回滚时填写旧标签（如 `v1`）。若仅一站失败，修复后可只重发该站。
+
+两个站点共用同一份静态文件，分别核对线上版本和首页内容。可查看 [GitHub Pages 版本](https://yixinf.github.io/roman-atlas/version.json) 和 [魔搭版本](https://y1skaflatten-roman-atlas.ms.show/version.json)。魔搭部署使用 GitHub Actions 密钥 `MODELSCOPE_API_TOKEN`，保留创空间原有说明和部署设置。
 
 ## 周边势力数据
 
