@@ -130,12 +130,21 @@ def territories():
 def powers():
     names = json.loads((out/'powers.json').read_text())
     shore = coastline()[0].simplify(3)
+    # Limit soft activity shading to dry land. The crop covers the British
+    # Isles and the paths from the Carpathians to North Africa.
+    mask = shore.intersection(geometry.box(-2800,-850,850,2650))
+    (out/'activity-land.gz').write_bytes(gzip.compress(path(mask).encode(),mtime=0))
     geo.prepare(shore)
     records = {}
     # Endpoints are inclusive. Keep the separate German kingdom until 962.
     limits = {'(Holy Roman Empire)':(962,1453), 'Latin Empire':(1204,1260),
               'Ptolemaic Kingdom':(-753,-31), 'Carthage':(-753,-147),
-              'Gallic Empire':(260,273)}
+              'Gallic Empire':(260,273),
+              # Earlier activity is shown separately, without state borders.
+              'Ripuarian Franks':(439,509), 'Salian Franks':(439,509),
+              'Kingdom of Soissons':(476,485), 'Kingdom of Thuringia':(476,530),
+              # From 750 the source folds the entire Pictish north into Dál Riata.
+              'Dál Riata':(540,749)}
     with zipfile.ZipFile(src/'clio.zip') as archive:
         for line in archive.open('cliopatria.geojson'):
             if b'"Feature"' not in line[:35]: continue
@@ -158,6 +167,16 @@ def powers():
             key = (a,b,name)
             if key in records: g = records[key].union(g)
             records[key] = g
+    # Cliopatria groups Nepos' Dalmatia with Soissons in 476–479.
+    # Only the Gallic components intersect the next Soissons outline.
+    both = geo.get_parts(records[476,479,'Kingdom of Soissons'])
+    in_gaul = geo.intersects(both,records[480,485,'Kingdom of Soissons'])
+    records[476,479,'Kingdom of Soissons'] = geo.union_all(both[in_gaul])
+    records[476,479,'Dalmatia (Julius Nepos)'] = geo.union_all(both[~in_gaul])
+    # The first Frankish outline including Soissons is dated 490.
+    # Align the transfer with Clovis' victory in 486.
+    records[462,485,'Salian Franks'] = records.pop((462,489,'Salian Franks'))
+    records[486,499,'Salian Franks'] = records.pop((490,499,'Salian Franks'))
     result = []
     for (a,b,name),g in sorted(records.items()):
         polygons = sorted((p for p in geo.get_parts(g) if p.geom_type=='Polygon' and p.area>60),

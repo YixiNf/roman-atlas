@@ -1,4 +1,4 @@
-// The scale is the original timeline's years per real second at 1×.
+// Keep the original score's time scale for the recording and event cues.
 const soundtrack=(()=>{
  const bands=[[-753,54],[-395,21],[-337,9],[-215,10],[476,14],[1190,8],[1453,0]];
  const stops=bands.map(([y,rate])=>({point:toTime(y),rate,seconds:0}));
@@ -108,8 +108,7 @@ const soundtrack=(()=>{
    voices.push(src);
   }
   if(!custom[0]&&!custom[1]){
-   // At normal and fast speeds the whole transition is a single recording.
-   // Slower speeds repeat only the side belonging to that historical era.
+   // Repeat only the current era's section when the map outlasts the recording.
    function passage(begin,stop,offset,fadeOut){
     const first=Math.max(start,begin),last=Math.min(stop,finish);
     if(first>=last)return;
@@ -173,13 +172,13 @@ const soundtrack=(()=>{
   if(!on||!enabled)return;
   ready();
   if(!score){loadScore();return}
-  perform(seconds(t),Number($('speed').value),false);
+  perform(seconds(t),timelineRate(),false);
  }
- function time(){
+ function time(dt){
   // Slow downloads must not block the year slider. On arrival transport()
   // seeks to the current year, including after a drag or speed change.
   if(atlasScore&&enabled&&!score&&loading)return t;
-  if(!session||session.trial)return null;
+  if(!session||session.trial)return pointAt(seconds(t)+dt*timelineRate());
   const now=context.currentTime;
   lyrics.sync(session.parts,now,false);
   const elapsed=Math.max(0,now-session.start);
@@ -253,7 +252,7 @@ const soundtrack=(()=>{
   if(!valid())return;
   stopPreview();ready();updateEnabled(true);tune.close();
   if(e.currentTarget.id==='watchTransition'){
-   $('speed').value='1';setFollow(true);seek(pointAt(pivot-6),'drag');
+   $('speed').value='1';setFollow(true);seek(pointAt(pivot-6*timelineRate()),'drag');
   }
   const fromBeginning=e.currentTarget.id==='musicStart';
   if(fromBeginning)$('speed').value='1';

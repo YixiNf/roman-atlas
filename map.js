@@ -3,6 +3,8 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const toTime=y=>y<0?y+753:y+752;
 const toYear=t=>t<753?Math.floor(t)-753:Math.floor(t)-752;
+// At 1×, advance half a second on the original score timeline per real second.
+const timelineRate=()=>Number($('speed').value)*.5;
 const yearName=y=>(y<0?'前 ':'')+Math.abs(y)+' 年';
 const rangeName=(a,b)=>a===b?yearName(a):yearName(a).replace(' 年','')+' – '+yearName(b);
 const palette={
@@ -82,7 +84,7 @@ function drawTerrain(){
 }
 function drawBoundaries(now){
  clear(border);earth(border);
- const f=clamp((now-changedAt)/Math.min(350,360/Number($('speed').value)),0,1);
+ const f=clamp((now-changedAt)/Math.min(350,360/timelineRate()),0,1);
  const draw=(records,opacity)=>{
   if(opacity<=0)return;
   for(const r of records){
@@ -109,6 +111,7 @@ function drawBoundaries(now){
   border.strokeStyle='#782b14';border.lineWidth=1.6/view.s;border.setLineDash([5/view.s,4/view.s]);border.stroke(shapeOf(largest));border.setLineDash([]);
  }
  const changing=neighbours.draw(now);
+ peoples.shade();
  if((f<1||changing)&&!fadeFrame){
   fadeFrame=requestAnimationFrame(time=>{fadeFrame=0;drawBoundaries(time)});
  }
@@ -133,6 +136,7 @@ function cityVisible(i){
 }
 function labelsInView(){
  clear(labels);
+ peoples.draw();
  const blocked=[],reserve=(x,y,w,h)=>blocked.push([x,y,x+w,y+h]);
  const can=(x,y,w,h)=>x>7&&y>8&&x+w<W-7&&y+h<H-5&&!blocked.some(([a,b,c,d])=>x<c&&x+w>a&&y<d&&y+h>b);
  for(const id of ['story','legend','maptools','compass','scale','lyrics','views']){
@@ -191,6 +195,7 @@ function labelsInView(){
   }
   hitCities.push({i,x,y,tx,ty,w,h});
  }
+ peoples.names(can,reserve);
  neighbours.names(can,reserve,text);
  if($('labels').checked)for(const [name,px,py,angle,kind] of regions){
   if(kind===1&&s<.44||kind===4&&s<.32||kind===5&&s<.56||kind===2&&s<.124||kind===3&&s<.14)continue;
@@ -212,7 +217,7 @@ function drawTip(){
  if(x<0||x>W||y<0||y>H){el.hidden=true;return}
  labels.beginPath();labels.arc(x,y,14,0,Math.PI*2);labels.strokeStyle='#fff8e2';labels.lineWidth=4;labels.stroke();labels.lineWidth=2;labels.strokeStyle='#812018';labels.stroke();
  el.hidden=false;el.innerHTML='<strong>'+title+'</strong><a rel="noopener noreferrer" target="_blank" href="'+url+'">'+detail+' ↗</a>';
- if(selection.record){
+ if(selection.period){
   const dot=document.createElement('b'),period=document.createElement('div');
   dot.style.background=selection.color;el.firstElementChild.prepend(dot);
   if(selection.relation){
@@ -220,7 +225,7 @@ function drawTip(){
    relation.className='relation';relation.textContent=selection.relation;
    el.lastElementChild.before(relation);
   }
-  period.className='powerPeriod';period.textContent='本期疆域　'+selection.period;
+  period.className='powerPeriod';period.textContent=(selection.record?'本期疆域':'图示时段')+'　'+selection.period;
   el.lastElementChild.before(period);
  }
  const pad=el.offsetWidth/2+8;
@@ -269,7 +274,7 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  const [x,y]=pos(e);
  if(!pointers.has(e.pointerId)){
-  map.style.cursor=hit(x,y)||neighbours.hit(x,y)?'pointer':'grab';return
+  map.style.cursor=hit(x,y)||peoples.hit(x,y)||neighbours.hit(x,y)?'pointer':'grab';return
  }
  pointers.set(e.pointerId,[x,y]);
  if(!moved&&Math.hypot(x-anchor.cx,y-anchor.cy)<4)return;
@@ -282,10 +287,12 @@ map.onpointermove=e=>{
 map.onpointerup=map.onpointercancel=e=>{
  pointers.delete(e.pointerId);resetAnchor();map.style.cursor='grab';
  if(e.type==='pointercancel'||moved)return;
- const [x,y]=pos(e),p=hit(x,y);clearTip();
+ const [x,y]=pos(e),p=hit(x,y),group=peoples.hit(x,y);clearTip();
  if(p){
   pause();const item=cities[p.i];
   selection={pos:item.slice(1,3),title:cityName(p.i),url:item[3],detail:'查看古地名记录'};
+ }else if(group){
+  peoples.select(group);
  }else{
   const r=neighbours.hit(x,y);
   if(r)neighbours.select(r,x,y);

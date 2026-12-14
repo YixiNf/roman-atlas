@@ -9,7 +9,6 @@ const project=geoConicConformal().parallels([31,49]).center([0,40]).rotate([-18,
 const xy=(x,y)=>project([x,y]).map(n=>+n.toFixed(2));
 const start=[-753,-650,-753,-331,-300,47,-43,-753,-753,-400,-300,-200,-218,-16,-315,-753,-730,-470,-400,-225,-600,-753,-100,-753,-600,-753,-350,-400,-400,1249];
 const cities=JSON.parse(read('data/cities.json')).map(([name,x,y,url],i)=>[name,...xy(x,y),url,start[i]]);
-const events=JSON.parse(read('chronicle.json')).map(([time,title,body,x,y,...details])=>[time,title,body,...xy(x,y),...details]);
 const regions=[
  ['大西洋',-17,40,-66,0],['地中海',17.3,35,-4,0],['黑海',34,43.28,-8,0],['里海',50.6,41,-80,0],['红海',36.6,23.7,48,0],['北海',3,55,-2,0],
  ['第勒尼安海',12,39.7,24,1],['爱琴海',25.2,38.7,-45,1],['亚得里亚海',15.85,43,32,1],['爱奥尼亚海',18.8,37.3,-14,1],
@@ -33,6 +32,21 @@ for(let y=10;y<=70;y+=10){
 }
 const borders=JSON.parse(gunzipSync(readFileSync('data/borders.gz')));
 const powers=JSON.parse(gunzipSync(readFileSync('data/powers.gz')));
+const activityLand=gunzipSync(readFileSync('data/activity-land.gz')).toString();
+const {sources,groups,tracks}=JSON.parse(read('data/peoples.json'));
+const validYear=y=>Number.isInteger(y)&&y!==0&&y>=-753&&y<=1453;
+function activityPoint([lon,lat]){
+ if(!(Math.abs(lon)<=180&&Math.abs(lat)<90))throw new Error('Invalid activity point: '+[lon,lat]);
+ return xy(lon,lat);
+}
+const peoples=groups.map(([a,b,name,color,at,radius,key,note,zoom=0])=>{
+ if(!sources[key]?.startsWith('https://')||![a,b].every(validYear)||a>b||!note||!(radius>=0))throw new Error('Invalid group: '+name);
+ return {a,b,name,color,at:activityPoint(at),radius,url:sources[key],note,zoom};
+});
+const routes=tracks.map(([a,arrival,b,color,...points])=>{
+ if(![a,arrival,b].every(validYear)||a>arrival||arrival>b||points.length<2)throw new Error('Invalid route: '+a);
+ return {a,arrival,b,color,points:points.map(activityPoint)};
+});
 // The two source maps of Palmyra already include Egypt. Keep the eastern
 // command within Rome until 270, then reuse the later outline until 272.
 for(const east of powers.filter(row=>row[2]==='Palmyrene Empire'&&row[0]>=261&&row[1]<=269)){
@@ -55,6 +69,8 @@ function powerId(name){
  if(id<0)throw new Error('Missing power name: '+name);
  return id;
 }
+const events=JSON.parse(read('chronicle.json')).map(([time,title,body,x,y,url,place,summary,frame,power])=>
+ [time,title,body,...xy(x,y),url,place,summary,frame,power?powerId(power):null]);
 const subjects=JSON.parse(read('data/subjects.json')).map(([a,b,child,parent,...details])=>
  [a,b,powerId(child),parent==='r'||parent==='e'?parent:powerId(parent),...details]);
 // Share repeated rings across years, and repeated coastline fragments across rings.
@@ -70,7 +86,7 @@ const outlines=[...rings.keys()].map(ring=>ring.split(/(?<=0 )/).map(part=>inter
 const packed=JSON.stringify([[...parts.keys()],outlines,eras]);
 const terrain=readFileSync('data/overview.webp').toString('base64');
 const {css,rulers}=regnalData();
-const data='const geoData='+JSON.stringify({cities,events,regions,graticule,rulers,terrain,subjects,powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
+const data='const geoData='+JSON.stringify({cities,events,regions,graticule,rulers,terrain,subjects,peoples,routes,activityLand,powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
 (([parts,rings,eras])=>{
  const outlines=rings.map(r=>r.map(i=>parts[i]).join(''));
  const records=eras.map(([a,b,c,d,path,...extra])=>[a,b,c,d,path.map(i=>outlines[i]).join(''),...extra]);
@@ -85,6 +101,6 @@ const html=read('template.html')
  .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n'+read('powers.css')+'\n')
  .replace('<!--MUSIC-->',()=>read('music/music.html'))
  .replace('/*DATA*/',()=>data)
- .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('app.js')].join('\n'));
+ .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('peoples.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('app.js')].join('\n'));
 writeFileSync('index.html',html);
 console.log('Built',html.length,'chars,',borders.length,'Roman and',powers.length,'surrounding time slices,',events.length,'events');

@@ -3,14 +3,16 @@ const views={
  all:[850,-410,7390,5410],
  med:[285,115,5740,2720],
  east:[2440,465,4010,3290],
+ west:[-805,-1400,2610,2070],
  north:[1070,-1780,3840,3010]
 };
 let chosenView='rome';
 function regionalView(){
  const [x,y,w,h]=views[chosenView];
  const panel=portrait()||$('story').classList.contains('compact')?0:$('story').offsetWidth+24;
- const s=Math.min((W-panel-28)/w,(H-Math.min(84,H*.21))/h);
- return constrain({x:x-panel*.44/s,y:y-(portrait()?15:0)/s,s});
+ const tools=chosenView==='west'&&portrait()?18:0;
+ const s=Math.min((W-panel-28-tools)/w,(H-Math.min(84,H*.21))/h);
+ return constrain({x:x+(tools-panel*.44)/s,y:y-(portrait()?15:0)/s,s});
 }
 for(const button of $('views').children)button.onclick=()=>{
  clearTip();
@@ -57,7 +59,7 @@ const neighbours=(()=>{
  }
  function draw(now){
   if(!enabled())return false;
-  const mix=playing?clamp((now-started)/Math.min(260,320/Number($('speed').value)),0,1):1;
+  const mix=playing?clamp((now-started)/Math.min(260,320/timelineRate()),0,1):1;
   // Roman fills and outlines have already been drawn. Keep the smaller
   // polities ahead of larger neighbours where the source maps overlap.
   border.save();
@@ -94,7 +96,7 @@ const neighbours=(()=>{
   const used=new Set();
   for(let i=current.length-1;i>=0;i--){
    const r=current[i],name=nameOf(r),area=r[3]*view.s**2;
-   if(used.has(name)||area<(small()?430:1000))continue;
+   if(used.has(name)||area<(chosenView==='west'?175:small()?430:1000))continue;
    const size=small()?11:area>22000?16:area>6500?14:12;
    labels.font='bold '+size+'px "Songti SC","Noto Serif CJK SC",serif';
    const w=labels.measureText(name).width+10,h=size+8;

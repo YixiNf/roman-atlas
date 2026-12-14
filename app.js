@@ -54,6 +54,7 @@ function drawLegend(){
  }
  if($('showPowers').checked){
   legend+='<span class="stat powerKey"><b></b>周边势力</span>';
+  if(peoples.visible())legend+='<span class="stat peopleKey"><b></b>族群活动'+(peoples.hasRoutes()?'<span> · 虚线示方向</span>':'')+'</span>';
   if(neighbours.subjects.size){
    const {base,colors}=neighbours.subjects.values().next().value;
    legend+='<span class="stat subjectKey"><b style="--parent:'+base+';--subject:'+colors[0]+'"></b>宗主与属国</span>';
@@ -109,9 +110,10 @@ function seek(value,mode='jump',index){
    changedAt=mode==='play'&&active.length&&previous.length&&!reduceMotion?performance.now():-500;
   }
   neighbours.update(mode==='play');
+  peoples.update();
   refresh(index??(old===year?eventIdx:chosenEvent(year)));
  }
- const notesChanged=callouts.update();
+ const notesChanged=callouts.update()||peoples.moving();
  if(mode!=='play')changedAt=-500;
  if($('follow').checked){
   const target=automatic();
@@ -135,8 +137,7 @@ function pause(){cancelAnimationFrame(frame);playState(false);changedAt=-500;if(
 function go(y,index){pause();clearTip();seek(toTime(y),'jump',index);playState(false)}
 function tick(now){
  const dt=clamp((now-last)/1000,0,.1);last=now;
- const speed=(year<-395?54:year<-337?21:year<-215?9:year<476?10:year<1190?14:8)*Number($('speed').value);
- seek(soundtrack.time()??(t+dt*speed),'play');
+ seek(soundtrack.time(dt),'play');
  if(t>=maxTime){pause();return}
  frame=requestAnimationFrame(tick);
 }
@@ -222,6 +223,7 @@ document.addEventListener('pointerdown',e=>{
 for(const input of $('layers').querySelectorAll('input[type=checkbox]'))input.onchange=()=>{
  clearTip();
  if(input.id==='follow'){setFollow(input.checked);if(input.checked)moveTo(automatic());return}
+ if(input.id==='showPowers')$('showPeoples').disabled=!input.checked;
  drawLegend();
  if(input.id==='showPowers'&&$('follow').checked)moveTo(automatic());
  else{drawBoundaries(performance.now());labelsInView()}

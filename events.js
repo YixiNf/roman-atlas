@@ -1,7 +1,8 @@
 const callouts=(()=>{
  const root=$('callouts');
  const notes=[],visible=new Set();
- events.forEach(([date,title,,px,py,,place,summary,frame],index)=>{
+ const lastByPower=new Map();
+ events.forEach(([date,title,,px,py,,place,summary,frame,power],index)=>{
   if(!place)return;
   // Measure each reading window in playback seconds. A delayed border
   // change extends the same note instead of triggering it a second time.
@@ -9,16 +10,28 @@ const callouts=(()=>{
   const change=frame?soundtrack.seconds(toTime(frame)):start;
   const end=Math.max(start+3+summary.length*.1,change+3);
   const button=document.createElement('button');
-  button.className='eventBubble'+(date>=476?' east':'');
+  const polity=power==null?null:geoData.powerNames[power];
+  const caption=polity?.[0]??place;
+  const color=polity?.[1]??(date>=476?'#563453':'#792f23');
+  button.className='eventBubble'+(date>=476&&!polity?' east':'');
+  if(polity)button.style.setProperty('--wine',color);
   button.title='回到'+yearName(date)+' · '+title;
-  button.setAttribute('aria-label',place+' '+yearName(date)+' '+summary);
+  button.setAttribute('aria-label',caption+' '+yearName(date)+' '+summary);
   button.innerHTML='<span><b></b><time></time>'+icon('right')+'</span><strong></strong>';
-  button.querySelector('b').textContent=place;
+  button.querySelector('b').textContent=caption;
   button.querySelector('time').textContent=yearName(date);
   button.querySelector('strong').textContent=summary;
   button.onclick=()=>readEvent(index);
-  notes.push({button,index,date,px,py,start,baseEnd:end,minEnd:Math.max(start+1.25,change+.55),
-   inView:false,end:start,opacity:1,slot:-1});
+  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:Math.max(start+1.25,change+.55),
+   inView:false,end:start,opacity:1,slot:-1};
+  // A linked successor at the same site supersedes the earlier account.
+  if(power!=null){
+   const key=[power,px,py].join('/');
+   const earlier=lastByPower.get(key);
+   if(earlier)earlier.until=start;
+   lastByPower.set(key,note);
+  }
+  notes.push(note);
  });
  // A tight zoom may hide the other events in a burst. Keep a historical
  // limit as well, so zooming in cannot revive decades-old news.
@@ -27,6 +40,7 @@ const callouts=(()=>{
   if(i+2<notes.length&&toTime(notes[i+2].date)<=limit){
    note.deadline=Math.max(note.minEnd,soundtrack.seconds(limit));
   }else note.deadline=note.baseEnd;
+  if(note.until!==undefined)note.deadline=Math.min(note.deadline,note.until);
  }
  // Replay arrivals for this viewport in chronological order. A busier
  // screen shortens only the remaining time, never reviving an expired note.
@@ -75,7 +89,7 @@ const callouts=(()=>{
   }
   return changed;
  }
- function position(note,x,y,points,can,placed,radius){
+ function position(note,x,y,points,pins,can,placed,radius){
   const w=note.button.offsetWidth,h=note.button.offsetHeight;
   const gap=small()?radius+9:32;
   const left=clamp(x-w/2,10,W-w-10);
@@ -100,8 +114,10 @@ const callouts=(()=>{
    }
    return true;
   };
-  if(!camAnim&&note.slot>=0&&fits(positions[note.slot])&&clearPath(positions[note.slot]))return positions[note.slot];
-  note.slot=positions.findIndex(p=>fits(p)&&clearPath(p));
+  const avoidsPins=([a,b])=>!pins.some(([px,py])=>px>a-10&&px<a+w+10&&py>b-10&&py<b+h+10);
+  if(!camAnim&&note.slot>=0&&fits(positions[note.slot])&&avoidsPins(positions[note.slot])&&clearPath(positions[note.slot]))return positions[note.slot];
+  note.slot=positions.findIndex(p=>fits(p)&&avoidsPins(p)&&clearPath(p));
+  if(note.slot<0)note.slot=positions.findIndex(p=>fits(p)&&clearPath(p));
   if(note.slot<0)note.slot=positions.findIndex(fits);
   if(note.slot>=0||!note.button.classList.contains('stamp'))return positions[note.slot];
   // On very short screens a free gap can fall between the usual slots.
@@ -129,13 +145,14 @@ const callouts=(()=>{
   const crowded=(small()&&order.length>=4)||(chosenView==='all'&&order.length>1);
   if(!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
   const points=order.map(({px,py})=>point(px,py));
+  const pins=peoples.locations();
   const center=centerIndex();
   if($('cities').checked&&center>=0)points.push(point(cities[center][1],cities[center][2]));
   const placed=[];
   const radius=crowded?7:11;
   const pad=crowded?4:6;
   for(const [i,note] of order.entries()){
-   const {button,index,date,opacity}=note;
+   const {button,index,color,opacity}=note;
    const [x,y]=points[i];
    button.setAttribute('aria-current',String(index===eventIdx));
    // Keep a dated, clickable marker even in a crowded phone viewport.
@@ -144,7 +161,7 @@ const callouts=(()=>{
    for(let level=compact?1:0;level<=2;level++){
     button.classList.toggle('brief',level>=1);
     button.classList.toggle('stamp',level===2);
-    fit=position(note,x,y,points,can,placed,radius);
+    fit=position(note,x,y,points,pins,can,placed,radius);
     if(fit)break;
    }
    button.style.visibility=fit?'visible':'hidden';
@@ -154,7 +171,6 @@ const callouts=(()=>{
    reserve(a-pad,b-pad,w+pad*2,h+pad*2);
    placed.push([a,b,a+w,b+h]);
    const endX=clamp(x,a+6,a+w-6),endY=clamp(y,b+2,b+h-2);
-   const color=date>=476?'#563453':'#792f23';
    labels.save();
    labels.globalAlpha=opacity;
    labels.beginPath();labels.moveTo(x,y);labels.lineTo(endX,endY);
@@ -166,6 +182,7 @@ const callouts=(()=>{
    labels.lineWidth=1.8;labels.strokeStyle=color;labels.stroke();
    labels.beginPath();labels.arc(x,y,radius/2.75,0,Math.PI*2);labels.fillStyle=color;labels.fill();
    labels.restore();
+   reserve(x-radius-2,y-radius-2,2*radius+4,2*radius+4);
   }
  }
  return {update,place};
