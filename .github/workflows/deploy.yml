@@ -1,5 +1,5 @@
 name: 发布罗马疆域史
-run-name: 发布 ${{ inputs.version }} · ${{ github.actor }}
+run-name: 发布 ${{ inputs.version }} · ${{ inputs.target }} · ${{ github.actor }}
 
 on:
   workflow_dispatch:
@@ -8,6 +8,15 @@ on:
         description: 要上线的版本标签（例如 v1、v2 或 v2.1）
         type: string
         required: true
+      target:
+        description: 发布目标
+        type: choice
+        required: true
+        default: 全部平台
+        options:
+          - 全部平台
+          - GitHub Pages
+          - 魔搭创空间
 
 concurrency:
   group: pages
@@ -17,6 +26,8 @@ jobs:
   package:
     name: 提取指定版本
     runs-on: ubuntu-latest
+    outputs:
+      manifest: ${{ steps.site.outputs.manifest }}
     permissions:
       contents: read
     steps:
@@ -26,6 +37,7 @@ jobs:
           persist-credentials: false
 
       - name: 核对标签并打包站点
+        id: site
         shell: bash
         env:
           VERSION: ${{ inputs.version }}
@@ -47,6 +59,10 @@ jobs:
             git cat-file blob "$commit:$file" > "$site/$file"
             test -s "$site/$file"
           done
+          hash=$(sha256sum "$site/index.html" | cut -d' ' -f1)
+          jq -cn --arg version "$VERSION" --arg commit "$commit" --arg hash "$hash" \
+            '{version: $version, commit: $commit, indexSha256: $hash}' > "$site/version.json"
+          echo "manifest=$(cat "$site/version.json")" >> "$GITHUB_OUTPUT"
           echo "地图版本对应的提交为 [$commit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit)" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-pages-artifact@v4
@@ -55,14 +71,55 @@ jobs:
 
   deploy:
     name: 发布到 GitHub Pages
+    if: inputs.target == '全部平台' || inputs.target == 'GitHub Pages'
     needs: package
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: 核验 GitHub Pages 线上版本
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          MANIFEST: ${{ needs.package.outputs.manifest }}
+        run: node scripts/verify-site.mjs
+
+  modelscope:
+    name: 发布到魔搭创空间
+    if: inputs.target == '全部平台' || inputs.target == '魔搭创空间'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+      - name: 解开同一份站点文件
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$RUNNER_TEMP/site"
+      - name: 同步文件并部署
+        id: studio
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: node scripts/deploy-modelscope.mjs
+      - name: 核验魔搭线上版本
+        env:
+          SITE_URL: ${{ steps.studio.outputs.url }}
+          MANIFEST: ${{ needs.package.outputs.manifest }}
+        run: node scripts/verify-site.mjs
