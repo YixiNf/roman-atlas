@@ -1,0 +1,68 @@
+name: 发布罗马疆域史
+run-name: 发布 ${{ inputs.version }} · ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 要上线的版本标签（例如 v1、v2 或 v2.1）
+        type: string
+        required: true
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: 提取指定版本
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 核对标签并打包站点
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::请从 main 运行工作流，在版本栏填写标签。"
+            exit 1
+          fi
+          tag="refs/tags/$VERSION"
+          if ! git check-ref-format "$tag" || ! commit=$(git rev-parse --verify --quiet "$tag^{commit}"); then
+            echo "::error::找不到这个版本。请在 Tags 中核对完整标签名，例如 v2。"
+            exit 1
+          fi
+
+          site="$RUNNER_TEMP/site"
+          mkdir "$site"
+          for file in index.html sons-of-mars.mp3 terrain.webp principate.webp dominate.webp \
+                      tetrarchy.webp numerian.webp heraclius.webp macedon.webp palaiologos.webp; do
+            git cat-file blob "$commit:$file" > "$site/$file"
+            test -s "$site/$file"
+          done
+          echo "地图版本对应的提交为 [$commit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: 发布到 GitHub Pages
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
