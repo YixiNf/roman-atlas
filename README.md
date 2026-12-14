@@ -31,6 +31,12 @@
 
 静态部署只需根目录的 `index.html`、`sons-of-mars.mp3` 和 8 个 `.webp` 文件。配乐在首次播放或打开配乐面板时加载。
 
+### 发布和回滚 GitHub Pages
+
+1. **保存版本**　将构建好的网页和资源随源码提交到 `main`。在 [Releases](https://github.com/YixiNf/roman-atlas/releases/new) 创建新标签（如 `v2.1`），确认目标提交后点 **Publish release**。这一步不会改变网站。
+2. **上线**　打开 [发布罗马疆域史](https://github.com/YixiNf/roman-atlas/actions/workflows/deploy.yml)，点 **Run workflow**，分支保留 `main`，填入完整的[标签名](https://github.com/YixiNf/roman-atlas/tags)，再点 **Run workflow**。成功后打开[主站](https://yixinf.github.io/roman-atlas/)核对。
+3. **回滚**　用同一按钮填写旧标签（如 `v1`）。网站直接使用该标签保存的静态文件，`main` 的开发进度不变。
+
 ## 周边势力数据
 
 图名和常用颜色在 [powers.json](data/powers.json)，配色时对照了同期相距约 220 公里以内的疆界。[subjects.json](data/subjects.json) 依次记录起止年、附属方、宗主、关系、浅色编号与来源。年份含两端，只在双方有疆域记录的时段使用。名义臣属、册封与纳贡分别标注。
