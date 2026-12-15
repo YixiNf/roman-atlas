@@ -1,6 +1,6 @@
-# 罗马疆域史 · V4.2 本地预览
+# 罗马疆域史 · V4
 
-线上 V3.2 　[魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
+[魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
 从公元前 753 年罗马建城，到 1453 年君士坦丁堡陷落。拖动时间轴或点击「从建城播放」，看罗马的疆域与历代统治者如何变化。默认 1× 含十一篇局势约 25 分 10 秒，关闭自动进入后约 5 分 52 秒。
 
