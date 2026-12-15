@@ -117,6 +117,7 @@ function refresh(index){
 }
 function seek(value,mode='jump',index){
  const old=year;t=clamp(value,0,maxTime);year=toYear(t);
+ marches.sync();
  if(mode!=='play'&&mode!=='initial'){lyrics.clear();watchingTransition=false}
  if(year>=627)watchingTransition=false;
  if((old<627)!==(year<627))soundtrack.updateTitle(year);
@@ -149,6 +150,7 @@ function seek(value,mode='jump',index){
   if(changed||mode!=='play')drawBoundaries(performance.now());
   labelsInView();
  }
+ if(mode==='play'&&!camAnim)marches.advance();
 }
 function playState(on,choosing=false){
  playing=on;soundtrack.transport(on,choosing);playButton.innerHTML=icon(on?'pause':'play');
@@ -251,7 +253,7 @@ function positionLink(){
  url.search='';url.hash='';
  if(scene){
   url.searchParams.set('episode',geoData.stories.indexOf(scene.story)+1);
-  url.searchParams.set('event',scene.index+1);
+  url.searchParams.set('event',scene.story.ids[scene.index]);
  }else{
   url.searchParams.set('year',year);
   if(chosenEvent(year)!==eventIdx)url.searchParams.set('event',eventIdx+1);
@@ -303,8 +305,9 @@ for(const input of $('layers').querySelectorAll('input[type=checkbox]'))input.on
  clearTip();
  if(input.id==='follow'){setFollow(input.checked);if(input.checked)moveTo(automatic());return}
  if(input.id==='showPowers')$('showPeoples').disabled=!input.checked;
+ if(input.id==='showForces')marches.sync();
  drawLegend();
- if(input.id==='showPowers'&&$('follow').checked)moveTo(automatic());
+ if((input.id==='showPowers'||input.id==='showForces'&&scene)&&$('follow').checked)moveTo(automatic());
  else{drawBoundaries(performance.now());labelsInView()}
 };
 if(!document.fullscreenEnabled)$('full').hidden=true;
@@ -332,7 +335,7 @@ function resize(){
  W=map.clientWidth;H=map.clientHeight;
  if(!W||!H)return;
  dpr=Math.min(window.devicePixelRatio||1,2);
- for(const c of [terrain,border,labels]){c.canvas.width=Math.round(W*dpr);c.canvas.height=Math.round(H*dpr)}
+ for(const c of [terrain,border,marches.context,labels]){c.canvas.width=Math.round(W*dpr);c.canvas.height=Math.round(H*dpr)}
  const mode=portrait()?'stack':small()||H<395?'fold':'float';
  if(mode!==layout){layout=mode;fold(mode==='fold')}
  if(!$('follow').checked)view=chosenView?regionalView():constrain(view);
@@ -348,15 +351,20 @@ relief.decode().then(()=>{
  if(Object.hasOwn(views,preset))setFollow(false,preset);
  buildCatalog();resize();
  const story=geoData.stories[Number(query.get('episode'))-1];
- const index=Number(query.get('event')??1)-1;
- if(story?.entries[index])situations.openEvent(story,index);
+ const event=Number(query.get('event')??1);
+ const index=story?story.ids.indexOf(event):event-1;
+ if(story?.entries[index]){
+  const force=story.forces.filter(r=>r.index===index)[Number(query.get('force'))-1];
+  if(force){situations.showForce(story,force);roster.open(story,force)}
+  else situations.openEvent(story,index);
+ }
  else if(query.has('event')&&events[index]?.[0]===firstYear)seek(t,'initial',index);
  if(year===1453)playState(false);
  new ResizeObserver(resize).observe($('field'));
  new ResizeObserver(()=>{if(isReady)labelsInView()}).observe($('lyrics'));
  // The map works on the embedded overview while the detailed terrain streams in.
  const detail=new Image();detail.fetchPriority='low';
- detail.onload=()=>{relief=detail;if(isReady)drawTerrain()};
+ detail.onload=()=>{relief=detail;if(isReady){drawTerrain();roster.redraw()}};
  detail.src='./terrain.webp';}).catch(err=>{
  $('load').hidden=false;$('load').textContent='地图加载失败，请用新版浏览器重新打开。';console.error(err)
 });

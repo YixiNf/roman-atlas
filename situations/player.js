@@ -24,6 +24,7 @@ const situations=(()=>{
   const entry=scene.story.entries[scene.index],span=entry[11];
   const offset=portrait()||$('story').classList.contains('compact')?0:$('story').offsetWidth+30;
   const s=Math.min((W-offset-24)/span,(H-32)/(.66*span));
+  if(marches.active())return marches.camera(entry,offset,s);
   return constrain({x:entry[3]-offset*.46/s,y:entry[4]+Math.min(H*.045,22)/s,s});
  }
  function layout(active){
@@ -43,7 +44,12 @@ const situations=(()=>{
   const from=story.points[i],until=story.points[i+1]??from;
   const mix=(elapsed-story.times[i])/((story.times[i+1]??story.duration)-story.times[i]);
   scene.index=i;
-  const point=from+(until-from)*mix;
+  // Leave time to follow a dated march before crossing a gap of several
+  // years. The score, chapter boundaries and any dates inside a year stay put.
+  const newYear=Math.floor(from)+1;
+  const longGap=until>newYear&&(newYear-from)/(until-from)<.8&&story.forces.some(row=>row.index===i);
+  let point=from+(until-from)*mix;
+  if(longGap)point=mix<.8?from+(newYear-from)*mix/.8:newYear+(until-newYear)*(mix-.8)/.2;
   seek(point,mode,changed?i:undefined);
   const entry=story.entries[i],next=story.entries[i+1];
   // Only interpolate a calendar month where both ends are dated within
@@ -79,6 +85,7 @@ const situations=(()=>{
   scene={story,standalone,elapsed:0,index:0,audioPosition:0};
   layout(true);setFollow(true);
   $('skipEpisode').firstElementChild.textContent=standalone?'返回通史':'跳过局势';
+  $('skipEpisode').setAttribute('aria-label',$('skipEpisode').firstElementChild.textContent);
   $('episodeName').textContent=String(i+1).padStart(2,'0')+' · '+story.name;
   $('episodeName').title=story.title+' · '+story.artist;
   range.max=story.duration;
@@ -237,5 +244,9 @@ const situations=(()=>{
  };
  range.oninput=()=>scrub(Number(range.value),'drag');
  intro.onanimationend=e=>{if(e.target===intro)intro.hidden=true};
- return {camera,advance,check,leave,jump,following,remaining,showClock,openEvent:(story,index)=>enter(story,true,index)};
+ function showForce(story,row){
+  if(scene?.story===story)jump(row.index);
+  else enter(story,true,row.index);
+ }
+ return {camera,advance,check,leave,jump,following,remaining,showClock,showForce,openEvent:(story,index)=>enter(story,true,index)};
 })();

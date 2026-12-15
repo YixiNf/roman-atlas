@@ -1,4 +1,5 @@
 import {regnalData} from './regnal-data.mjs';
+import {cityInset,compileForces} from './situations/forces.mjs';
 import {createHash} from 'node:crypto';
 import {copyFileSync, readFileSync, writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -85,10 +86,11 @@ function powerId(name){
 }
 const events=JSON.parse(read('chronicle.json')).map(([time,title,body,x,y,url,place,summary,frame,power])=>
  [time,title,body,...xy(x,y),url,place,summary,frame,power?powerId(power):null]);
-const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin,acts,times,sources,events})=>{
+const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin,acts,times,sources,events,ids=events.map((_,i)=>i+1)})=>{
  const {duration,title,artist='Farya Faraji',source,lyricSource,translationSource,lang,cues,quietIntro=0,quietTail=0}=JSON.parse(read('music/'+track+'.json'));
  const audio=readFileSync(track+'.mp3');
  if(!audio.length||!Number.isFinite(duration)||duration<=0||times.length!==events.length||times[0]!==0||
+    ids.length!==events.length||new Set(ids).size!==ids.length||ids.some(id=>!Number.isInteger(id)||id<1)||
     ![quietIntro,quietTail].every(n=>Number.isFinite(n)&&n>=0&&n<duration)||
     !source.startsWith('https://')||[lyricSource,translationSource].some(url=>url&&!url.startsWith('https://'))||
     acts[0][0]!==0||acts.some(([k],i)=>!events[k]||(i&&k<=acts[i-1][0])))throw Error('Invalid episode: '+name);
@@ -105,7 +107,8 @@ const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin
  });
  // A revised edit must load alongside its new lyric cues, even with a cached MP3.
  const recording=track+'.mp3?v='+createHash('sha256').update(audio).digest('hex').slice(0,12);
- return {name,track,recording,latin,acts,times,entries,title,artist,source,lyricSource,translationSource,duration,verses,quietIntro,quietTail};
+ const forces=compileForces(track,events,ids,times,duration,activityPoint);
+ return {name,track,recording,latin,acts,times,entries,ids,forces,title,artist,source,lyricSource,translationSource,duration,verses,quietIntro,quietTail};
 });
 const subjects=JSON.parse(read('data/subjects.json')).map(([a,b,child,parent,...details])=>
  [a,b,powerId(child),parent==='r'||parent==='e'?parent:powerId(parent),...details]);
@@ -122,7 +125,7 @@ const outlines=[...rings.keys()].map(ring=>ring.split(/(?<=0 )/).map(part=>inter
 const packed=JSON.stringify([[...parts.keys()],outlines,eras]);
 const terrain=readFileSync('data/overview.webp').toString('base64');
 const {css,rulers}=regnalData();
-const data='const geoData='+JSON.stringify({cities,events,stories,regions,graticule,rulers,terrain,subjects,peoples,routes,activityLand,powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
+const data='const geoData='+JSON.stringify({cities,events,stories,regions,graticule,rulers,terrain,subjects,peoples,routes,activityLand,cityInset:cityInset(activityPoint),powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
 (([parts,rings,eras])=>{
  const outlines=rings.map(r=>r.map(i=>parts[i]).join(''));
  const records=eras.map(([a,b,c,d,path,...extra])=>[a,b,c,d,path.map(i=>outlines[i]).join(''),...extra]);
@@ -134,9 +137,9 @@ for(const sheet of Object.keys(JSON.parse(read('data/portraits/figures.json'))))
  copyFileSync('data/portraits/'+sheet+'.webp',sheet+'.webp');
 }
 const html=read('template.html')
- .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n'+read('powers.css')+'\n'+read('situations/style.css'))
+ .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n'+read('powers.css')+'\n'+read('situations/style.css')+'\n'+read('situations/forces.css'))
  .replace('<!--MUSIC-->',()=>read('music/music.html'))
  .replace('/*DATA*/',()=>data)
- .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('peoples.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('situations/player.js'),read('app.js')].join('\n'));
+ .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('peoples.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('situations/player.js'),read('situations/forces.js'),read('situations/roster.js'),read('app.js')].join('\n'));
 writeFileSync('index.html',html);
 console.log('Built',html.length,'chars,',borders.length,'Roman and',powers.length,'surrounding time slices,',events.length,'events,',stories.length,'episodes');

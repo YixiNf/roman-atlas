@@ -203,6 +203,7 @@ function labelsInView(){
   reserve(el.offsetLeft-4,el.offsetTop-4,el.offsetWidth+8,el.offsetHeight+8);
  }
  callouts.place(can,reserve);
+ marches.place(can,reserve);
  if(selection?.record){
   labels.save();earth(labels);
   labels.lineWidth=2/view.s;labels.strokeStyle='#fff4cd';labels.stroke(shapeOf(selection.record));

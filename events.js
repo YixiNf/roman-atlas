@@ -167,7 +167,7 @@ function makeCallouts(events,local=null){
   const crowded=(small()&&order.length>=(H<300?2:4))||(chosenView==='all'&&order.length>1);
   if(local||!playing||crowded||reading)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx)||b.start-a.start);
   const points=order.map(({px,py})=>point(px,py));
-  const pins=peoples.locations().concat(neighbours.locations());
+  const pins=peoples.locations().concat(neighbours.locations(),marches.pins());
   const center=centerIndex();
   if($('cities').checked&&center>=0)points.push(point(cities[center][1],cities[center][2]));
   const placed=[];

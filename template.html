@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f3e9">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23852b23'/%3E%3Cpath fill='%23ffedc6' d='M4 12 16 4l12 8zm1 2h22v2H5zm2 3h3v7H7zm7 0h4v7h-4zm8 0h3v7h-3zM4 25h24v3H4z'/%3E%3C/svg%3E">
 <meta name="description" content="从公元前 753 年罗马建城到 1453 年君士坦丁堡陷落，沿时间轴看罗马版图变迁，听《战神之子》从拉丁语唱到希腊语，配简体中文字幕。">
 <link rel="preload" href="./principate.webp" as="image">
 <title>罗马疆域史 · 公元前 753 年至公元 1453 年</title>
@@ -37,10 +38,12 @@
   <div id="field">
   <canvas id="terrain" role="img" aria-label="地中海地形底图"></canvas>
   <canvas id="political" role="img" aria-label="所选年份的疆域"></canvas>
+  <canvas id="forcePaths" aria-hidden="true" hidden></canvas>
   <canvas id="places" role="img" aria-label="城市与地名，可拖动和缩放"></canvas>
   <div id="load">正在绘制地中海…</div>
   <div class="vignette"></div>
   <div id="groupNames" role="group" aria-label="族群与地方辖区"></div>
+  <div id="forceMarkers" role="group" aria-label="局势部队与兵力" hidden></div>
   <div id="callouts" role="group" aria-label="地区事件"></div>
   <div id="views" role="group" aria-label="地图视野">
    <button data-view="rome" aria-pressed="true" aria-label="罗马主线" title="跟随罗马疆域"><i data-icon="focus"></i>罗马<span>主线</span></button>
@@ -99,6 +102,7 @@
    <label>周边势力<input type="checkbox" id="showPowers" checked></label>
    <label>族群迁徙与地方标记<input type="checkbox" id="showPeoples" checked></label>
    <label>地区事件气泡<input type="checkbox" id="showEvents" checked></label>
+   <label>局势中的部队与行迹<input type="checkbox" id="showForces" checked></label>
    <label>古代城市<input type="checkbox" id="cities" checked></label>
    <label>地区与海域名称<input type="checkbox" id="labels" checked></label>
    <label>叠加 117 年极盛边界<input type="checkbox" id="peak"></label>
@@ -123,7 +127,8 @@
    <div class="episodeMeta">
     <button id="episodeName" aria-label="切换局势"></button>
     <span id="episodeDate"></span><span id="episodeClock"></span>
-    <button id="skipEpisode"><span>跳过局势</span><i data-icon="forward"></i></button>
+    <button id="openForces" aria-haspopup="dialog" title="查看本篇部队、行迹和史料"><i data-icon="standard"></i>部队<span></span></button>
+    <button id="skipEpisode" aria-label="跳过局势"><span>跳过局势</span><i data-icon="forward"></i></button>
    </div>
    <div id="episodeAxis">
     <div id="episodeRail"><div></div></div><div id="episodeMarks"></div>
@@ -147,9 +152,53 @@
 <!--MUSIC-->
 <dialog id="storyMenu" aria-labelledby="storiesHeading">
  <div class="row"><h2 id="storiesHeading">局势</h2><button data-close aria-label="关闭局势目录"><i data-icon="x"></i></button></div>
- <label class="autoScenes"><input type="checkbox" id="autoEpisodes" checked>沿罗马主线自动进入局势</label>
+ <div class="storyOptions">
+  <label class="autoScenes"><input type="checkbox" id="autoEpisodes" checked>沿罗马主线自动进入局势</label>
+  <button id="forceIndex" aria-haspopup="dialog"><i data-icon="standard"></i>部队名录</button>
+ </div>
  <div id="episodeList"></div>
- <div id="episodeHint">点菱形跳到事件，点「返回通史」回到当前年份。开启「慢读」可多留些阅读时间。关闭慢读、用 1× 播放时，配乐与事件最合拍。</div>
+ <div id="episodeHint">点菱形跳到事件。点军旗查看部队、行迹与出处。开启「慢读」可多留些阅读时间。关闭慢读、用 1× 播放时，配乐与事件最合拍。</div>
+</dialog>
+<dialog id="forces" aria-labelledby="forceHeading">
+ <div class="row">
+  <h2 id="forceHeading">部队名录</h2>
+  <button id="chooseForce" aria-expanded="false" aria-controls="forceRoster"><i data-icon="book"></i>查找部队</button>
+  <button data-close aria-label="关闭部队名录"><i data-icon="x"></i></button>
+ </div>
+ <div class="forceColumns">
+  <div id="forceRoster">
+   <div class="forceFilter">
+    <select id="forceStory" aria-label="按局势筛选部队"><option value="">全部局势</option></select>
+    <input id="forceSearch" type="search" placeholder="搜番号、人物或地点" aria-label="搜索部队番号、人物或地点">
+    <div id="resultCount" role="status"></div>
+   </div>
+   <div id="forceList" role="group" aria-label="部队记录"></div>
+  </div>
+  <div id="forceDetail">
+   <article id="forceArticle" tabindex="0">
+    <div id="forceStamp"></div>
+    <div class="unitTitle"><i data-icon="standard"></i><h3 id="unitName"></h3><strong id="unitStrength"></strong></div>
+    <figure id="forceFigure">
+     <canvas id="forceMap" role="img"></canvas>
+     <button id="traceForce"><i data-icon="play"></i>演示行迹</button>
+     <figcaption id="forceCaption"></figcaption>
+    </figure>
+    <div id="waypoints" role="group" aria-label="标出行程地点"></div>
+    <p id="unitNote"></p>
+    <div id="unitOrder"></div>
+    <div id="unitSources"></div>
+   </article>
+   <div class="forceActions">
+    <button id="prevForce" title="上一条" aria-label="上一条部队记录"><i data-icon="left"></i></button>
+    <span id="forcePage"></span>
+    <button id="nextForce" title="下一条" aria-label="下一条部队记录"><i data-icon="right"></i></button>
+    <button id="shareForce" aria-label="复制部队记录链接" title="复制部队记录链接"><i data-icon="link"></i></button>
+    <button id="locateForce"><i data-icon="pin"></i>定位</button>
+    <button id="playForce"><i data-icon="play"></i>播放本幕</button>
+   </div>
+   <div id="forceNotice" role="status"></div>
+  </div>
+ </div>
 </dialog>
 <dialog id="rulers" aria-labelledby="rulerTitle">
  <div class="row"><h2 id="rulerTitle"></h2><button data-close aria-label="关闭人物详情"><i data-icon="x"></i></button></div>
@@ -209,6 +258,8 @@
  <p>底图由 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 地形和水系数据绘制。古城坐标来自 <a href="https://pleiades.stoa.org/">Pleiades contributors</a>，地名译为中文，采用 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> 许可。</p>
  <h3>局势与配乐</h3>
  <p>仅在罗马主线播放时自动进入局势。暂停后，点时间轴年份旁的「局势」可查看当年各幕。点顶部的「局势」可单独播放或关闭自动进入。</p>
+ <p>点军旗暂停，查看兵力、分队与史料。虚线示意行程，实线随播放推进。仅能确认驻地或活动区域时只标一个点。点「局势」里的「部队名录」可搜地名、人名和军团番号，例如「第十三军团」。在「图层」中可隐藏部队与行迹。</p>
+ <p>红旗和紫旗分别标出罗马主角一方与东罗马部队，蓝绿旗标出其他势力，赭色旗标出援军和协同部队。内战中，同为罗马人的军队也会用不同颜色区分。</p>
  <p>悬停或拖动局势进度条可预览事件，点菱形直接定位。左右方向键逐幕移动，Home 和 End 跳到本篇首尾事件。地图按年份分期着色，局势另标季、月或日。</p>
  <p>主线配乐选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。前十篇局势选用他的作品，终篇选用《欧陆风云 V · 凤凰的命运》原声中 KOP-Kören 演唱的圣咏。配乐按原速播放，慢速时循环。人声段落附原文与简中译词。</p>
  <div id="trackSources"></div>
