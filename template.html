@@ -24,6 +24,7 @@
   <span class="duration">公元前 753 年 <i></i> 公元 1453 年</span>
  </div>
  <nav aria-label="地图工具">
+  <button id="openStories" aria-haspopup="dialog" title="局势" aria-label="局势"><i data-icon="flag"></i><span>局势</span></button>
   <button id="openTimeline" title="大事年表" aria-label="大事年表"><i data-icon="book"></i><span>大事年表</span></button>
   <button id="tuneButton" title="地图配乐" aria-label="地图配乐" aria-haspopup="dialog"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="5.8" cy="18.6" rx="3.2" ry="2.6"/><ellipse cx="17.8" cy="15.6" rx="3.2" ry="2.6"/></svg></i><span>配乐</span></button>
   <button id="openLayers" aria-expanded="false" title="图层" aria-label="图层"><i data-icon="layers"></i><span>图层</span></button>
@@ -85,6 +86,10 @@
     </div>
   </aside>
   <div id="legend"></div>
+  <div id="overture" hidden aria-hidden="true">
+   <div class="titleSeal"><svg viewBox="0 0 64 60"><use href="#branch"/><use href="#branch" transform="translate(64,0) scale(-1,1)"/></svg><b></b></div>
+   <div class="titleLatin"></div><h2></h2><div class="titleYears"></div>
+  </div>
   <div id="layers" class="popover" hidden>
    <div class="row"><h3>地图图层</h3><button aria-label="关闭图层" id="closeLayers"><i data-icon="x"></i></button></div>
    <div class="captionLight"><label for="layerTransparency">歌词背景透明度</label><input type="range" id="layerTransparency" min="0" max="100" value="70"><output for="layerTransparency">70%</output></div>
@@ -108,6 +113,18 @@
    </div>
    <button id="start"><i data-icon="restart"></i>从建城播放</button>
   </div>
+  <div id="episodeTime" hidden>
+   <div class="episodeMeta">
+    <button id="episodeName" aria-label="切换局势"></button>
+    <span id="episodeDate"></span><span id="episodeClock"></span>
+    <button id="skipEpisode"><span>跳过局势</span><i data-icon="forward"></i></button>
+   </div>
+   <div id="episodeAxis">
+    <div id="episodeRail"><div></div></div><div id="episodeMarks"></div>
+    <input type="range" aria-label="局势进度" id="episodeScrub" min="0" step="any">
+   </div>
+   <div id="acts" role="group" aria-label="局势篇章"></div>
+  </div>
   <div id="time">
    <div id="axis">
     <div id="ticks"></div>
@@ -121,6 +138,12 @@
  </section>
 </main>
 <!--MUSIC-->
+<dialog id="storyMenu" aria-labelledby="storiesHeading">
+ <div class="row"><h2 id="storiesHeading">局势</h2><button data-close aria-label="关闭局势目录"><i data-icon="x"></i></button></div>
+ <label class="autoScenes"><input type="checkbox" id="autoEpisodes" checked>沿罗马主线自动进入局势</label>
+ <div id="episodeList"></div>
+ <div id="episodeHint">点播会切至罗马主线，片尾自动暂停。选择时间轴下的篇章可以跳转，1× 播放时配乐和事件最合拍。</div>
+</dialog>
 <dialog id="rulers" aria-labelledby="rulerTitle">
  <div class="row"><h2 id="rulerTitle"></h2><button data-close aria-label="关闭人物详情"><i data-icon="x"></i></button></div>
  <div id="rulerList"></div>
@@ -163,10 +186,13 @@
  <p>族群标记的时段用于分段展示。三世纪的法兰克人由多个群体组成。汪达尔人迁入潘诺尼亚的说法来自后世记述，<a href="https://real.mtak.hu/142812/1/article-p453.pdf#page=3">具体经过仍有争议</a>。箭头连接代表地点，沿途位置与速度只作示意。</p>
  <p>帕尔米拉起初替罗马守卫东方。芝诺比娅取得埃及后，地图在 270 至 271 年将其单独着色，范围借用原图中包含埃及的分期轮廓。272 年瓦巴拉图斯在<a href="https://rpc.ashmus.ox.ac.uk/type/75755">钱币上称帝</a>，同年奥勒良收复帕尔米拉。参阅<a href="https://roman-emperors.sites.luc.edu/zenobia.htm">帕尔米拉与罗马的关系</a>。</p>
  <p>周边色块选绘同时期的主要政权与族群。相邻势力用不同颜色，部分有记载的属国和纳贡方沿用宗主的浅色，点色块可查看关系与出处。远方政权可能重用同色。空白处可能缺少该时段的疆域资料。</p>
- <p>疆域随历史分期更新，图例标出资料年代。117 年后的东部撤军、三世纪重新统一等变化在原图上稍有滞后。点古城或事件旁的「出处」可查阅史料。</p>
+ <p>疆域随历史分期更新，图例标出资料年代。原图更新较晚的地区，274 至 282 年的高卢和 1261 至 1278 年的君士坦丁堡周边沿用收复前的轮廓，改按收复后的归属着色。点古城或事件旁的「出处」可查阅史料。</p>
  <p>疆域取自 Bennett 等人与 Seshat 的 <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a>，经投影、简化和海岸校正，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。</p>
  <p>底图由 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 地形和水系数据绘制。古城坐标来自 <a href="https://pleiades.stoa.org/">Pleiades contributors</a>，地名译为中文，采用 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> 许可。</p>
- <p>配乐选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。歌词按原唱听写，附简体中文翻译。</p>
+ <h3>局势与配乐</h3>
+ <p>仅在罗马主线播放时自动进入局势。选择「局势」可单独播放或关闭自动进入。拖动局势进度可暂停细读，切换地区视野即可回到通史。地图按原有年份分期着色，精确到季、月、日的事件另在局势中标明。地点与镜头移动只作示意。</p>
+ <p>主线配乐选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。前十篇局势选用他的作品，终篇选用《欧陆风云 V · 凤凰的命运》原声中 KOP-Kören 演唱的圣咏。配乐按原速播放，慢速时循环。人声段落附原文与简中译词。</p>
+ <div id="trackSources"></div>
  </article>
 </dialog>
 <script>/*DATA*/</script>

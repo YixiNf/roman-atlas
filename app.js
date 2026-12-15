@@ -41,16 +41,18 @@ function showTimeline(){
 }
 function drawLegend(){
  let legend='';
- const sources=[];
+ const sources=[],shown=new Set(),territoryYear=mapYear();
  if($('territory').checked){
   for(const r of active){
    const [color,line,name]=palette[r[2]];
-   const title=r[2]==='r'?polity(year):r[2]==='n'&&year>=1261?'东罗马':name;
-   legend+='<span class="stat"><b style="--fill:'+color+'cc;--stroke:'+line+'"></b>'+title+'</span>';
    sources.push([r[0],r[1]||-1]);
+   if(shown.has(r[2]))continue;
+   shown.add(r[2]);
+   const title=r[2]==='r'?polity(territoryYear):r[2]==='n'&&territoryYear>=1261?'东罗马':name;
+   legend+='<span class="stat"><b style="--fill:'+color+'cc;--stroke:'+line+'"></b>'+title+'</span>';
   }
   if(year<borders[0][0])legend+='<span class="limit">建城初期 · 城界未详</span>';
-  else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
+  else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':year===1204||year===1205?'旧都失守 · 继承政权疆界未定':'本年缺少适用的疆域图')+'</span>';
  }
  if($('showPowers').checked){
   legend+='<span class="stat powerKey"><b></b>周边势力</span>';
@@ -65,7 +67,7 @@ function drawLegend(){
   legend+='<span class="stat citykey"><b class="city"></b>古城</span>';
  }
  if($('peak').checked&&year!==117)legend+='<span class="stat"><b class="outline"></b>117 年</span>';
- const warning=year>117&&year<127?'东部已撤军，原图有滞后':year>=274&&year<=282?'原图未及时反映重新统一':year>=1261&&year<1279?'沿用尼西亚分期':'';
+ const warning=territoryYear>117&&territoryYear<127?'东部已撤军，原图有滞后':territoryYear>=274&&territoryYear<=282?'高卢沿用原辖区轮廓':territoryYear>=1261&&territoryYear<1279?'旧都沿用收复前轮廓':'';
  if(sources.length){
   const begin=Math.max(...sources.map(a=>a[0])),end=Math.min(...sources.map(a=>a[1]));
   legend+='<span class="note">疆域资料　'+rangeName(begin,end)+'</span>';
@@ -76,24 +78,26 @@ function drawLegend(){
 }
 function refresh(index){
  $('year').textContent=Math.abs(year);$('ad').textContent=year<0?'公元前':'公元';
- $('period').textContent=polity(year);
+ $('period').textContent=polity(mapYear());
  updateRulers();
- $('period').style.color=year>=476&&year<1453?'#664075':'';
+ $('period').style.color=mapYear()>=476&&mapYear()<1453?'#664075':'';
  $('date').setAttribute('aria-label','当前为'+yearName(year)+'，跳转年份');
  $('timelineDate').textContent=yearName(year);
  scrubber.setAttribute('aria-valuetext',yearName(year));
- $('forward').disabled=year===1453;$('back').disabled=year===-753;
+ $('forward').disabled=scene?scene.index===scene.story.entries.length-1:year===1453;
+ $('back').disabled=scene?scene.index===0:year===-753;
  const era=currentEra(year);
  if(era!==prevEra){
   [...$('epochs').children].forEach((btn,i)=>btn.classList.toggle('here',i===era));prevEra=era;
  }
  for(const b of $('stops').children)b.classList.toggle('past',+b.dataset.t<=t);
- eventIdx=index;
- const [date,headline,copy,,,url]=events[eventIdx];
+ const list=scene?.story.entries??events;
+ eventIdx=scene?scene.index:index;
+ const [date,headline,copy,,,url,,,,,when]=list[eventIdx];
  $('headline').textContent=headline;$('copy').textContent=copy;$('eventSource').href=url;
- $('eventYear').textContent=(date===year?'本年大事':'此前大事　')+(date===year?'':yearName(date));
- $('count').textContent=eventIdx+1+' / '+events.length;
- $('prev').disabled=eventIdx===0&&year===date;$('next').disabled=eventIdx===events.length-1;
+ $('eventYear').textContent=scene?yearName(date)+when+' · '+list[eventIdx][6]:date===year?'本年大事':'此前大事　'+yearName(date);
+ $('count').textContent=eventIdx+1+' / '+list.length;
+ $('prev').disabled=eventIdx===0&&(!!scene||year===date);$('next').disabled=eventIdx===list.length-1;
  drawLegend();
 }
 function seek(value,mode='jump',index){
@@ -104,12 +108,12 @@ function seek(value,mode='jump',index){
  const changed=year!==old||mode==='initial'||index!==undefined;
  if(changed){
   clearTip();
-  const next=recordsFor(year);
+  const next=recordsFor(mapYear());
   if(next.length!==active.length||next.some((v,i)=>active[i]!==v)){
    previous=active;active=next;
-   changedAt=mode==='play'&&active.length&&previous.length&&!reduceMotion?performance.now():-500;
+   changedAt=mode==='play'&&(active.length||previous.length)&&!reduceMotion?performance.now():-500;
   }
-  neighbours.update(mode==='play');
+  neighbours.update(mode==='play',mapYear());
   peoples.update();
   refresh(index??(old===year?eventIdx:chosenEvent(year)));
  }
@@ -117,7 +121,8 @@ function seek(value,mode='jump',index){
  if(mode!=='play')changedAt=-500;
  if($('follow').checked){
   const target=automatic();
-  if(mode==='jump'||mode==='initial'||mode==='drag'||mode==='step')moveTo(target,mode==='jump');
+  if(scene&&index!==undefined&&mode==='play')moveTo(target,true,Math.min(1250,2200/Number($('speed').value)));
+  else if(mode==='jump'||mode==='initial'||mode==='drag'||mode==='step')moveTo(target,mode==='jump');
   else if(!camAnim&&(Math.abs(view.s-target.s)*3500>.3||Math.abs(view.x-target.x)*view.s>.25||Math.abs(view.y-target.y)*view.s>.25)){
    view=target;displayMap();
   }else if(changed||notesChanged){
@@ -129,34 +134,48 @@ function seek(value,mode='jump',index){
   labelsInView();
  }
 }
-function playState(on){
- playing=on;soundtrack.transport(on);playButton.innerHTML=icon(on?'pause':'play');
- playButton.title=on?'暂停':year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
+function playState(on,choosing=false){
+ playing=on;soundtrack.transport(on,choosing);playButton.innerHTML=icon(on?'pause':'play');
+ playButton.title=on?'暂停':!scene&&year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
 }
-function pause(){cancelAnimationFrame(frame);playState(false);changedAt=-500;if(isReady)drawBoundaries(performance.now())}
-function go(y,index){pause();clearTip();seek(toTime(y),'jump',index);playState(false)}
+function pause(choosing=false){cancelAnimationFrame(frame);playState(false,choosing);changedAt=-500;if(isReady)drawBoundaries(performance.now())}
+function go(y,index){pause();if(scene)situations.leave();clearTip();seek(toTime(y),'jump',index);playState(false)}
 function tick(now){
  const dt=clamp((now-last)/1000,0,.1);last=now;
- seek(soundtrack.time(dt),'play');
- if(t>=maxTime){pause();return}
+ if(scene)situations.advance(dt);
+ else{
+  const next=soundtrack.time(dt);
+  if(!situations.check(next))seek(next,'play');
+ }
+ if(!playing)return;
+ if(!scene&&t>=maxTime){pause();return}
  frame=requestAnimationFrame(tick);
 }
 function start(fromBeginning=false){
+ clearTip();layerMenu(false);
+ if(fromBeginning&&scene){
+  setFollow(true);situations.leave(0);
+  if(playing)return;
+ }
  if(playing)pause();
- clearTip();$('layers').hidden=true;$('openLayers').setAttribute('aria-expanded',false);
- if(fromBeginning||t>=maxTime){setFollow(true);seek(0,'drag')}
+ if(scene&&scene.elapsed>=scene.story.duration)situations.jump(0);
+ if(fromBeginning||(!scene&&t>=maxTime)){setFollow(true);seek(0,'drag')}
  else labelsInView();
  playState(true);last=performance.now();frame=requestAnimationFrame(tick);
 }
 playButton.onclick=()=>playing?pause():start();
 $('start').onclick=()=>start(true);
-function nudge(step){pause();seek(Math.floor(t)+step,'step');playState(false)}
+function nudge(step){
+ if(scene){situations.jump(scene.index+Math.sign(step));return}
+ pause();seek(Math.floor(t)+step,'step');playState(false)
+}
 $('back').onclick=()=>nudge(-1);$('forward').onclick=()=>nudge(1);
-$('prev').onclick=()=>readEvent(year===events[eventIdx][0]?eventIdx-1:eventIdx);
-$('next').onclick=()=>readEvent(eventIdx+1);
+$('prev').onclick=()=>scene?situations.jump(scene.index-1):readEvent(year===events[eventIdx][0]?eventIdx-1:eventIdx);
+$('next').onclick=()=>scene?situations.jump(scene.index+1):readEvent(eventIdx+1);
 $('fold').onclick=()=>{fold(!$('story').classList.contains('compact'));if($('follow').checked)moveTo(automatic());else labelsInView()};
 $('spot').onclick=()=>{
  pause();
+ if(scene){situations.jump(scene.index);return}
  const [y,title,,x,yPos,url]=events[eventIdx];
  if(small()&&!portrait())fold(true);
  if(year!==y)seek(toTime(y),'drag',eventIdx);
@@ -196,7 +215,7 @@ scrubber.onpointermove=e=>{
  hover.style.left=clamp(cursor,margin,box.width-margin)+'px';
 };
 scrubber.onpointerleave=()=>$('hoverDate').hidden=true;
-function openDialog(id){pause();clearTip();labelsInView();$('layers').hidden=true;$('openLayers').setAttribute('aria-expanded',false);$(id).showModal()}
+function openDialog(id){pause(id==='storyMenu');clearTip();labelsInView();$('layers').hidden=true;$('openLayers').setAttribute('aria-expanded',false);$(id).showModal()}
 $('date').onclick=()=>{
  $('eraSelect').value=year<0?-1:1;$('wantedYear').value=Math.abs(year);
  $('eraSelect').onchange();openDialog('jump');$('wantedYear').select();
@@ -242,7 +261,7 @@ document.onkeydown=e=>{
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();nudge((e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1))}
  if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?-753:1453)}
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing)pause();soundtrack.stopPreview()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing||$('storyMenu').open)pause();soundtrack.stopPreview()}});
 function resize(){
 
  W=map.clientWidth;H=map.clientHeight;

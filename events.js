@@ -1,4 +1,4 @@
-const callouts=(()=>{
+function makeCallouts(events,local=null){
  const root=$('callouts');
  const notes=[],visible=new Set();
  const lastByPower=new Map();
@@ -6,23 +6,25 @@ const callouts=(()=>{
   if(!place)return;
   // Measure each reading window in playback seconds. A delayed border
   // change extends the same note instead of triggering it a second time.
-  const start=soundtrack.seconds(toTime(date));
+  const start=local?local.times[index]:soundtrack.seconds(toTime(date));
   const change=frame?soundtrack.seconds(toTime(frame)):start;
-  const end=Math.max(start+3+summary.length*.1,change+3);
+  const until=local?.times[index+1]??local?.duration;
+  const end=local?until+2.7:Math.max(start+3+summary.length*.1,change+3);
   const button=document.createElement('button');
   const polity=power==null?null:geoData.powerNames[power];
   const caption=polity?.[0]??place;
   const color=polity?.[1]??(date>=476?'#563453':'#792f23');
   button.className='eventBubble'+(date>=476&&!polity?' east':'');
   if(polity)button.style.setProperty('--wine',color);
-  button.title='回到'+yearName(date)+' · '+title;
-  button.setAttribute('aria-label',caption+' '+yearName(date)+' '+summary);
+  const stamp=yearName(date)+(local?events[index][10]:'');
+  button.title='回到'+stamp+' · '+title;
+  button.setAttribute('aria-label',caption+' '+stamp+' '+summary);
   button.innerHTML='<span><b></b><time></time>'+icon('right')+'</span><strong></strong>';
   button.querySelector('b').textContent=caption;
-  button.querySelector('time').textContent=yearName(date);
+  button.querySelector('time').textContent=stamp;
   button.querySelector('strong').textContent=summary;
-  button.onclick=()=>readEvent(index);
-  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:Math.max(start+1.25,change+.55),
+  button.onclick=()=>local?situations.jump(index):readEvent(index);
+  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:local?until:Math.max(start+1.25,change+.55),
    inView:false,end:start,opacity:1,slot:-1};
   // A linked successor at the same site supersedes the earlier account.
   if(power!=null){
@@ -36,6 +38,11 @@ const callouts=(()=>{
  // A tight zoom may hide the other events in a burst. Keep a historical
  // limit as well, so zooming in cannot revive decades-old news.
  for(const [i,note] of notes.entries()){
+  if(local){
+   const next=notes[i+1];
+   note.deadline=next&&Math.hypot(next.px-note.px,next.py-note.py)<50?next.start:note.baseEnd;
+   continue;
+  }
   const limit=toTime(note.date)+20;
   if(i+2<notes.length&&toTime(notes[i+2].date)<=limit){
    note.deadline=Math.max(note.minEnd,soundtrack.seconds(limit));
@@ -63,7 +70,7 @@ const callouts=(()=>{
   for(const note of notes)note.end=Math.min(note.end,note.deadline);
  }
  function update(){
-  const now=soundtrack.seconds(t);
+  const now=local?scene.elapsed:soundtrack.seconds(t);
   let changed=false;
   for(const note of notes){
    const {button,start,end}=note;
@@ -143,7 +150,7 @@ const callouts=(()=>{
   if(!enabled)return;
   const order=[...visible];
   const crowded=(small()&&order.length>=4)||(chosenView==='all'&&order.length>1);
-  if(!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
+  if(local||!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
   const points=order.map(({px,py})=>point(px,py));
   const pins=peoples.locations();
   const center=centerIndex();
@@ -186,7 +193,8 @@ const callouts=(()=>{
   }
  }
  return {update,place};
-})();
+}
+let callouts=makeCallouts(events);
 
 function readEvent(index){
  const [date]=events[index];
@@ -214,7 +222,7 @@ function buildCatalog(){
    const b=document.createElement('button');
    const date=document.createElement('span');date.textContent=yearName(y);
    b.append(date,title);b.id='event'+i;
-   if(i===eventIdx)b.className='now';
+   if(i===(scene?chosenEvent(year):eventIdx))b.className='now';
    if(place){
     const region=document.createElement('small');
     region.innerHTML=icon('pin');region.append(place);b.append(region);
@@ -230,6 +238,6 @@ function buildCatalog(){
  filter.oninput=list;onlyNotes.onchange=list;
  $('openTimeline').onclick=()=>{
   list();openDialog('catalog');
-  $('event'+eventIdx)?.scrollIntoView({block:'center'});
+  $('event'+(scene?chosenEvent(year):eventIdx))?.scrollIntoView({block:'center'});
  };
 }

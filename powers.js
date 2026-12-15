@@ -41,11 +41,11 @@ const neighbours=(()=>{
  const nameOf=r=>powerNames[r[2]][0];
  const colorOf=r=>subjects.get(r[2])?.colors??colors[r[2]];
  let current=[],leaving=[],entering=new Set(),started=-500;
- function update(animate){
-  const next=powers.filter(([a,b])=>a<=year&&year<=b).sort((a,b)=>a[3]-b[3]);
+ function update(animate,mapYear=year){
+  const next=powers.filter(([a,b])=>a<=mapYear&&mapYear<=b).sort((a,b)=>a[3]-b[3]);
   subjects.clear();
   for(const rel of relations){
-   if(year<rel.a||year>rel.b)continue;
+   if(mapYear<rel.a||mapYear>rel.b)continue;
    const parent=typeof rel.parent==='string'?active:next;
    if(parent.some(r=>r[2]===rel.parent)&&next.some(r=>r[2]===rel.child))subjects.set(rel.child,rel);
   }

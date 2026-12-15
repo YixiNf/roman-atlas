@@ -1,8 +1,28 @@
-# 罗马疆域史 · V2.1
+# 罗马疆域史 · V3
 
 [魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
-从公元前 753 年罗马建城，到 1453 年君士坦丁堡陷落。拖动时间轴或点击「从建城播放」，看罗马的疆域与历代统治者如何变化。默认 1× 播完全程约需 5 分 52 秒。
+从公元前 753 年罗马建城，到 1453 年君士坦丁堡陷落。拖动时间轴或点击「从建城播放」，看罗马的疆域与历代统治者如何变化。默认 1× 含十一篇局势约 25 分 10 秒，关闭自动进入后约 5 分 52 秒。
+
+点「局势」可单独播放或切换自动进入。罗马主线播放到相应年份时，镜头跟随事件移动，时间轴展开为篇章。点篇章跳转，拖动进度或点气泡暂停细读。自动进入的局势结束后继续通史，单独点播会停在片尾。
+
+试听第 10 篇时，约 39 秒合奏中止，1 分 25 秒尼西亚军入城，主旋律回归。第 11 篇的最后三声「阿门」对应城破、船只离港和帝国落幕。
+
+| 局势 | 时间 | 事件 | 时长 | 配乐 |
+| --- | --- | --- | --- | --- |
+| 01 西西里争夺战 | 前 264 至 前 241 年 | 12 | 1:08 | [Roma](https://faryafaraji.bandcamp.com/track/roma) · 器乐 |
+| 02 汉尼拔与西庇阿 | 前 218 至 前 201 年 | 17 | 1:45 | [Song of Carthage](https://www.youtube.com/watch?v=8YmhTlF8CiQ) · 拉丁语与简中 |
+| 03 凯撒的崛起与陨落 | 前 60 至 前 44 年 | 20 | 2:06 | [Hymn of the Legion](https://faryafaraji.bandcamp.com/track/hymn-of-the-legion) · 拉丁语与简中 |
+| 04 共和的终幕 | 前 44 至 前 27 年 | 15 | 1:30 | [S.P.Q.R](https://faryafaraji.bandcamp.com/track/s-p-q-r) · 拉丁语与简中 |
+| 05 太阳神奥勒良 · 世界光复者 | 260 至 274 年 | 15 | 1:30 | [Aurelian](https://www.youtube.com/watch?v=cFmV2rQHCik) · 拉丁语与简中 |
+| 06 西罗马的黄昏 | 406 至 486 年 | 24 | 2:30 | [Pro Patria Mori](https://www.youtube.com/watch?v=v7eoCDAGWXo) · 拉丁语与简中 |
+| 07 查士丁尼之梦 | 533 至 554 年 | 18 | 1:45 | [Belisarius](https://www.youtube.com/watch?v=B_JY76xXrVM) · 拉丁语与简中 |
+| 08 大力神海格力斯的绝望 | 610 至 642 年 | 25 | 2:45 | [Nineveh 627 A.D](https://faryafaraji.bandcamp.com/track/nineveh-627-a-d) · 希腊语与简中 |
+| 09 双头鹰的危局 | 1071 年 | 9 | 0:54 | [Hikanatoi](https://faryafaraji.bandcamp.com/track/hikanatoi) · 拉丁语、希腊语与简中 |
+| 10 背叛与光复 | 1203 至 1261 年 | 20 | 2:00 | [Constantinople: Queen of Cities](https://faryafaraji.bandcamp.com/track/constantinople-queen-of-cities) · 器乐 |
+| 11 破碎的大理石柱 | 1453 年 | 20 | 2:22 | [Byzantine Hymn No. 136](https://www.youtube.com/watch?v=HAIWhpHTVpI&t=1539s) · 希腊语与简中 |
+
+局势按 1× 编排。主线与局势之间、点播切换篇目时，上一曲渐弱，下一曲渐强。调整倍速只改变历史进度，配乐保持原速，慢放时循环。字幕跟随实际唱段。事件、镜头与分幕记录在 [stories.json](situations/stories.json)，配乐剪辑说明及歌词时间码在 [music](music/)。
 
 「罗马主线」跟随罗马，「全景」对照各地。切换到地中海、中东、西北欧或东北欧时，时间轴继续播放。在「图层」里关闭「周边势力」，可单看罗马。
 
@@ -14,7 +34,7 @@
 
 多条地区气泡可以同时出现，各自随时间轴淡出。同屏气泡越多，停留越短。暂停可留住当前气泡，点击气泡可回到事发当年。打开「大事年表」可按地名、年份或事件搜索，试试「帕尔米拉」或「1071 年」。在「图层」里可以关闭气泡。
 
-《战神之子》在公元 627 年从拉丁语切换到希腊语。点「配乐」里的「看地图过渡」试听接唱，在「图层」中调节歌词背景透明度。
+通史配乐《战神之子》在公元 627 年从拉丁语切换到希腊语。第 08 篇覆盖这一年份，自动播放时会在该篇结束后接回希腊语版。点「配乐」里的「看地图过渡」试听接唱，在「图层」中调节歌词背景透明度。
 
 ![公元 395 年东西分治的罗马疆域](preview.png)
 
@@ -25,17 +45,17 @@
 - 疆域取自 James Bennett 等人与 Seshat 的 [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria)，经分期、投影和简化。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - 地形与水系取自 [Natural Earth](https://www.naturalearthdata.com/)。古城坐标由 [Pleiades contributors](https://pleiades.stoa.org/) 提供，地名译为中文。[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - 142 位人物的剪影由 ImageGen 绘制。事件与人物出处收录在地图中。
-- 配乐节选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》，歌词按原唱听写并附简体中文翻译。
+- 通史配乐节选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。局势 01 至 10 选用他的作品，11 选用《欧陆风云 V · 凤凰的命运》原声中 KOP-Kören 演唱的《Byzantine Hymn No. 136》。
 
 ## 运行与部署
 
 在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开 [本地地图](http://127.0.0.1:8000/)。修改源码后，运行 `npm ci` 和 `npm run build` 重新生成网页。
 
-静态部署只需根目录的 `index.html`、`sons-of-mars.mp3` 和 8 个 `.webp` 文件。配乐在首次播放或打开配乐面板时加载。
+静态部署需要根目录的 `index.html`、`sons-of-mars.mp3`、[各篇局势](situations/stories.json) 的 `track` 字段对应的同名 `.mp3` 文件和 8 个 `.webp` 文件。局势配乐在接近开篇或点播时加载。
 
 ### 发布和回滚
 
-1. **保存版本**　将构建好的网页和资源随源码提交到 `main`。在 [Releases](https://github.com/YixiNf/roman-atlas/releases/new) 创建新标签（如 `v2.1`），确认目标提交后点 **Publish release**。这一步不会改变网站。
+1. **保存版本**　将构建好的网页和资源随源码提交到 `main`。在 [Releases](https://github.com/YixiNf/roman-atlas/releases/new) 创建新标签（如 `v3`），确认目标提交后点 **Publish release**。这一步不会改变网站。
 2. **上线**　打开 [发布罗马疆域史](https://github.com/YixiNf/roman-atlas/actions/workflows/deploy.yml)，点 **Run workflow**。分支保留 `main`，填写[标签名](https://github.com/YixiNf/roman-atlas/tags)，选择「全部平台」「GitHub Pages」或「魔搭创空间」，再点 **Run workflow**。
 3. **回滚或补发**　用同一按钮选择目标平台。回滚时填写旧标签（如 `v1`）。若仅一站失败，修复后可只重发该站。
 

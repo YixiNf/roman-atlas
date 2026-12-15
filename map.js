@@ -29,7 +29,13 @@ for(const line of geoData.graticule){
  grid.moveTo(...line[0]);for(const pt of line)grid.lineTo(...pt);
 }
 let W=0,H=0,dpr=1,view,camAnim=0,hitCities=[],selection=null,active=[],previous=[],changedAt=0,fadeFrame=0;
-let t=0,year=toYear(t),playing=false,eventIdx=0;
+let t=0,year=toYear(t),playing=false,eventIdx=0,scene=null;
+// A city's fate can change during a single year. Use the same dated
+// border snapshot for both sides until the scene changes hands.
+function mapYear(){
+ const event=scene?.story.entries[scene.index];
+ return event?.[0]===year?event[12]:year;
+}
 const portrait=()=>matchMedia("(max-width:1100px) and (min-height:556px) and (orientation:portrait)").matches;
 const small=()=>W<=760||innerHeight<=555;
 // This camera path changes scale without interpolating any political geometry.
@@ -45,6 +51,7 @@ const shots=[
  [1280,732,0,1860,1190],[1350,675,0,1680,1160],[1415,625,0,1320,1070],[1453,625,0,1230,1040]
 ].map(([y,...v])=>[toTime(y),...v]);
 function automatic(){
+ if(scene)return situations.camera();
  const next=shots.findIndex(p=>p[0]>=t),a=shots[Math.max(0,next-1)],b=shots[next];
  let mix=a===b?0:(t-a[0])/(b[0]-a[0]);mix=mix*mix*(3-2*mix);
  let [x,y,w,h]=a.slice(1).map((v,i)=>v+(b[i+1]-v)*mix);
@@ -123,7 +130,7 @@ function cityName(i){
  return cities[i][0];
 }
 function centerIndex(){
- if(year>=1206&&year<1261)return 10;
+ if(mapYear()>=1206&&mapYear()<1261)return 10;
  if(year>=330)return 1;
  return 0;
 }
@@ -236,19 +243,23 @@ function hit(x,y){return hitCities.find(p=>Math.hypot(x-p.x,y-p.y)<12||Math.abs(
 function displayMap(){
  drawTerrain();drawBoundaries(performance.now());labelsInView();
 }
-function moveTo(target,animate=true){
+function moveTo(target,animate=true,duration=450){
  cancelAnimationFrame(camAnim);camAnim=0;
  if(!animate||!view||reduceMotion){view=target;displayMap();return}
  const from=view,then=performance.now();
+ const distance=Math.hypot(from.x-target.x,from.y-target.y);
+ const lift=scene?Math.min(1.8,distance*Math.min(from.s,target.s)/W*.7):0;
  function step(now){
-  const u=clamp((now-then)/450,0,1),v=u*u*(3-2*u);
-  view=constrain({x:from.x*(1-v)+target.x*v,y:from.y*(1-v)+target.y*v,s:from.s*Math.pow(target.s/from.s,v)});
+  const u=clamp((now-then)/duration,0,1),v=u*u*(3-2*u);
+  const s=from.s*Math.pow(target.s/from.s,v)/(1+lift*4*v*(1-v));
+  view=constrain({x:from.x*(1-v)+target.x*v,y:from.y*(1-v)+target.y*v,s});
   displayMap();
   camAnim=u<1?requestAnimationFrame(step):0;
  }
  camAnim=requestAnimationFrame(step);
 }
 function setFollow(on,key=on?'rome':''){
+ if(scene&&key&&key!=='rome')situations.leave();
  chosenView=key;
  for(const btn of $('views').children)btn.setAttribute('aria-pressed',btn.dataset.view===key);
  $('follow').checked=on;$('recenter').setAttribute('aria-pressed',on);

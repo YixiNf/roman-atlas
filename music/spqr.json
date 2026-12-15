@@ -1,0 +1,26 @@
+{
+  "title": "S.P.Q.R",
+  "source": "https://faryafaraji.bandcamp.com/track/s-p-q-r",
+  "lyricSource": "https://lyricstranslate.com/en/farya-faraji-spqr-lyrics",
+  "lang": "la",
+  "duration": 90,
+  "quietIntro": 0.81,
+  "quietTail": 0.42,
+  "edit": "SPQR.mp4 取 1.34–7.89、4.74–37.91、87.30–99.46、111.24–117.80、231.85–264.36 秒，依次交叠 0.14、0.25、0.26、0.30 秒。开场鼓点多奏一小节，三段颂歌各唱一次，保留终章合唱和弦乐余音，末尾 0.6 秒淡出。",
+  "cues": [
+    [0.81, 3.54, "Laudamus!", "我们高声颂扬！"],
+    [9.69, 15.72, "Honor, gloria!", "荣誉与光辉！"],
+    [15.72, 21.73, "Vigor, potentia!", "勇力与威权！"],
+    [21.73, 27.71, "Senator et agricola,", "元老和农夫，"],
+    [27.71, 33.35, "Canimus et canimus!", "我们一遍遍高唱！"],
+    [33.35, 39.58, "Senatus Populusque Romanus!", "元老院与罗马人民！"],
+    [39.58, 45.61, "Romulus, genitor,", "罗慕路斯，罗马之父，"],
+    [45.61, 51.44, "Et Brutus, liberator!", "还有布鲁图斯，罗马的解放者！"],
+    [51.44, 57.63, "Senatus Populusque Romanus!", "元老院与罗马人民！"],
+    [57.63, 63.65, "Iuppiter, Victoria!", "朱庇特，胜利女神！"],
+    [63.65, 69.67, "Neptunus, Fortuna!", "尼普顿，命运女神！"],
+    [69.67, 75.68, "Piscator et poeta,", "渔夫和诗人，"],
+    [75.68, 81.30, "Canimus et canimus!", "我们一遍遍高唱！"],
+    [81.30, 88.18, "Senatus Populusque Romanus!", "元老院与罗马人民！"]
+  ]
+}

@@ -17,9 +17,12 @@ const soundtrack=(()=>{
  const pivot=seconds(toTime(627)),end=seconds(toTime(1453));
  const tune=$('tune'),levels=$('mixVol'),preview=$('audition'),apply=$('applyMusic');
  const trackNames=[$('track0').textContent,$('track1').textContent];
+ const credit=$('songCredit').textContent,resumeText=apply.textContent;
  const help=$('musicHelp').textContent;
  const clips=[null,null],custom=[false,false];
  let context,volume,session,anim,score,enabled=false,loading=0;
+ const blend=2.2,quick=.09,startDelay=.04;
+ let outgoing=null;
  function error(message=''){
   $('musicError').textContent=message;
   $('musicError').hidden=!message;
@@ -34,8 +37,8 @@ const soundtrack=(()=>{
  }
  // The web edition loads the two voices as one file only on user interaction.
  // Keep the single-file offline edition independent of fetch and local CORS.
- async function readRecording(){
-  if(atlasScore){
+ async function readRecording(file='sons-of-mars.mp3'){
+  if(atlasScore&&file==='sons-of-mars.mp3'){
    const raw=atob(atlasScore),bytes=new Uint8Array(raw.length);
    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    return bytes.buffer;
@@ -43,7 +46,7 @@ const soundtrack=(()=>{
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),30000);
   try{
-   const response=await fetch('./sons-of-mars.mp3',{signal:controller.signal});
+   const response=await fetch('./'+file,{signal:controller.signal});
    if(!response.ok)throw new Error('音频请求失败 '+response.status);
    return await response.arrayBuffer();
   }finally{
@@ -57,33 +60,101 @@ const soundtrack=(()=>{
    score=await context.decodeAudioData(await readRecording());
    clips.fill(score);
   }catch(e){
-   updateEnabled(false);
+   if(!scene){endSession();updateEnabled(false)}
    error(atlasScore?'浏览器无法解码内置音频，请用新版浏览器打开。':'配乐未能载入，地图仍可播放。请重新打开配乐面板重试。');
    console.error(e);
   }finally{
    loading--;refreshButtons();
   }
-  if(playing&&enabled)transport(true);
+  if(playing&&enabled&&!scene)transport(true);
  }
- function endSession(holdCaption=false){
+ // Approximate equal-power crossfades with short, cancellable ramps. An
+ // interrupted fade starts at the gain actually heard, even on rapid skips.
+ function fade(track,up,duration,delay=0){
+  const gain=track.bus.gain,now=context.currentTime;
+  const level=up?0:gain.value;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(level,now);
+  if(delay)gain.setValueAtTime(level,now+delay);
+  for(let i=1;i<=16;i++){
+   const angle=Math.PI*i/32;
+   const value=up?Math.sin(angle):level*Math.cos(angle);
+   gain.linearRampToValueAtTime(value,now+delay+duration*i/16);
+  }
+ }
+ function release(track,duration=quick,delay=0){
+  if(!track)return;
+  fade(track,false,duration,delay);
+  const stop=context.currentTime+delay+duration+.01;
+  for(const voice of track.voices)voice.stop(stop);
+ }
+ function retire(track,duration,delay=0){
+  release(outgoing);outgoing=null;
+  if(!track)return;
+  release(track,duration,delay);
+  if(duration>quick&&track.voices.length){
+   outgoing=track;
+   track.voices[0].onended=()=>{if(outgoing===track)outgoing=null};
+  }
+ }
+ // When switching again mid-fade, carry the loudest voice forward. It
+ // may be the outgoing song, or the main score already playing underneath.
+ function keepLead(){
+  if(!outgoing&&!session?.next)return;
+  const tracks=[session,outgoing,session?.next].filter(Boolean);
+  outgoing=null;
+  if(session)session.next=null;
+  session=tracks.reduce((a,b)=>a.bus.gain.value>=b.bus.gain.value?a:b);
+  for(const track of tracks)if(track!==session)release(track,.32);
+ }
+ function changeSpeed(){
+  if(!playing||!enabled)return;
+  if(!scene){transport(true);return}
+  if(session?.movement!==scene)return;
+  session.voices[0].loop=needsLoop(session.voices[0],scene.audioPosition);
+  if(!session.finishing)return;
+  // Keep the existing return audible as we retime it at the new speed.
+  const next=session.next;
+  session.next=null;session.finishing=false;
+  const gain=session.bus.gain,now=context.currentTime,level=gain.value;
+  gain.cancelScheduledValues(now);gain.setValueAtTime(level,now);
+  gain.linearRampToValueAtTime(1,now+.5);
+  if(next){
+   const left=(scene.story.duration-scene.elapsed)/Number($('speed').value);
+   prepareReturn(left,session.voices[0].buffer.duration-scene.audioPosition);
+   retire(next,session.next?Math.min(left,blend):.5);
+  }
+ }
+ function endSession(holdCaption=false,duration=quick,delay=0){
   if(!holdCaption)lyrics.clear();
-  if(!session)return;
-  const {bus,voices}=session;
-  const now=context.currentTime;
-  bus.gain.setValueAtTime(1,now);
-  bus.gain.linearRampToValueAtTime(0,now+.09);
-  for(const voice of voices)voice.stop(now+.1);
+  release(session?.next);
+  retire(session,duration,delay);
   session=null;
+ }
+ function switchTo(next){
+  const change=session&&session.movement!==next.movement;
+  if(change)keepLead();
+  const opening=next.movement&&next.offset<1;
+  const quiet=next.movement?Math.max(0,next.movement.story.quietIntro-next.offset):0;
+  // Carry the previous song through the silent opening of the Caesar track.
+  const delay=change?Math.max(0,quiet-.65):0;
+  let duration=change?(quiet>1?1.3:blend):opening?1.2:quick;
+  if(change&&session.movement&&!session.voices[0].loop){
+   const tail=session.voices[0].buffer.duration-(session.offset+context.currentTime-session.start);
+   duration=Math.min(duration,Math.max(.25,tail));
+  }
+  endSession(false,duration,delay);
+  session=next;
+  fade(next,true,duration,delay);
  }
  // One audio clock controls both the map and the two vocal entries.
  // Map speed changes shorten the excerpts, never the playback speed of the recordings.
  function perform(from,rate,trial){
-  endSession();
   const bus=context.createGain();bus.connect(volume);
-  const voices=[],start=context.currentTime+.04;
+  const voices=[],start=context.currentTime+startDelay;
   const toPivot=(pivot-from)/rate,total=trial?12:(end-from)/rate;
   const at=start+toPivot,finish=start+total;
-  session={bus,voices,start,from,rate,trial,parts:[]};
+  const track={bus,voices,start,from,rate,trial,parts:[]};
   function voice(i,begin,stop,offset,fadeIn,fadeOut,loopStart,loopEnd){
    if(stop<=begin)return;
    const src=context.createBufferSource(),gain=context.createGain();
@@ -100,11 +171,11 @@ const soundtrack=(()=>{
     src.loopStart=loopStart;
     src.loopEnd=loopEnd;
     const n=src.loopEnd-src.loopStart;
-    offset=src.loopStart+((offset%n)+n)%n;
+    offset=src.loopStart+(i===1&&offset<0?offset:((offset%n)+n)%n);
    }
    src.start(begin,offset);
    src.stop(stop);
-   if(src.buffer===score)session.parts.push({begin,stop,offset,loopStart,loopEnd});
+   if(src.buffer===score)track.parts.push({begin,stop,offset,loopStart,loopEnd});
    voices.push(src);
   }
   if(!custom[0]&&!custom[1]){
@@ -120,15 +191,17 @@ const soundtrack=(()=>{
     passage(at+n*east,at+(n+1)*east,pivot,.09);
    }
    passage(at-pivot,at+east,0,trial?.48:rate>1?1.1:.09);
-   return;
+   return track;
   }
-  const gap=.15,latinEnd=custom[0]?Number($('cue0').value):pivot-.4;
-  if(toPivot>gap){
-   voice(0,start,at-gap,latinEnd-toPivot+gap,trial?.15:.25,.45,0,latinEnd);
+  const latinEnd=custom[0]?Number($('cue0').value):pivot-.4;
+  if(toPivot>0){
+   voice(0,start,at,latinEnd-toPivot,trial?.15:.25,1.4,0,latinEnd);
   }
-  const greekStart=Math.max(start,at);
   const greekEntry=custom[1]?Number($('cue1').value):pivot;
-  voice(1,greekStart,finish,Math.max(0,-toPivot),.24,trial?.48:Math.min(4,2.6/rate),greekEntry,clips[1].duration);
+  const overlap=Math.min(1.4,custom[1]?greekEntry:.4,Math.max(0,toPivot));
+  const greekStart=Math.max(start,at-overlap);
+  voice(1,greekStart,finish,greekStart-at,Math.max(overlap,.35),trial?.48:Math.min(4,2.6/rate),greekEntry,clips[1].duration);
+  return track;
  }
  function stopPreview(){
   if(!session?.trial)return;
@@ -165,20 +238,118 @@ const soundtrack=(()=>{
  function updateTitle(y){
   const key=y>=627?1:0;
   $('tuneButton').classList.toggle('greek',key===1);
-  $('tuneButton').title=enabled?'配乐 · '+$('track'+key).textContent:'地图配乐已关闭';
+  $('tuneButton').title=enabled?'配乐 · '+(scene?.story.title??$('track'+key).textContent):'地图配乐已关闭';
+  $('songCredit').textContent=scene?scene.story.title+' · '+scene.story.artist:credit;
+  apply.textContent=scene?'继续播放局势':resumeText;
  }
- function transport(on){
-  endSession(!on&&year!==1453);
-  if(!on||!enabled)return;
+ // Keep only the current (or next) movement decoded. A slow request never
+ // owns the timeline and cannot restart audio after the listener has left.
+ let movement=null;
+ function warm(story){
+  if(!enabled||!context||movement?.story===story)return;
+  const item={story};
+  movement=item;
+  readRecording(story.recording).then(bytes=>context.decodeAudioData(bytes)).then(buffer=>{
+   if(item!==movement)return;
+   item.buffer=buffer;
+   if(enabled&&playing&&scene?.story===story)playMovement();
+  }).catch(e=>{
+   if(item!==movement)return;
+   item.failed=true;
+   if(scene?.story===story){
+    scene.audioError=true;
+    if(playing)endSession(false,blend);
+   }
+   console.error('局势配乐载入失败',story.name,e);
+  });
+ }
+ function playMovement(){
+  if(movement?.failed)movement=null;
+  warm(scene.story);
+  if(!movement?.buffer)return;
+  scene.audioError=false;
+  const src=context.createBufferSource(),bus=context.createGain();
+  src.buffer=movement.buffer;
+  const start=context.currentTime,offset=scene.audioPosition%src.buffer.duration;
+  src.loop=needsLoop(src,offset);
+  src.connect(bus);bus.connect(volume);
+  src.start(start,offset);
+  switchTo({bus,voices:[src],movement:scene,start,offset,previous:start});
+ }
+ // At normal speed let the last note finish, so the crossfade back to
+ // the main score never catches the first beat of a second pass.
+ function needsLoop(src,offset){
+  return (scene.story.duration-scene.elapsed)/Number($('speed').value)>src.buffer.duration-offset+.05;
+ }
+ function showVerse(){
+  if(enabled&&!scene.audioError)lyrics.show(scene.story.verses,scene.audioPosition);
+ }
+ // Bring the main score in before the last note dies. Back-time its entry
+ // so the audio clock reaches the exit year exactly as the map gets there.
+ function prepareReturn(left,untilEnd){
+  const natural=Math.abs(untilEnd-left)<.1;
+  const lead=natural?scene.story.quietTail+1.6:blend;
+  if(left>lead||left<=0||session.finishing)return;
+  const duration=Math.min(left,blend);
+  if(situations.following())return;
+  if(!scene.standalone&&scene.story.end<maxTime&&score&&left>.05){
+   const point=scene.story.end;
+   const rate=timelineRate();
+   session.next=perform(seconds(point)-(left-startDelay)*rate,rate,false);
+   fade(session.next,true,duration);
+   session.handoff=context.currentTime+duration/2;
+  }else if(natural)return;
+  fade(session,false,duration);
+  session.finishing=true;
+ }
+ function sceneStep(dt){
+  if(session?.movement!==scene){
+   scene.audioPosition+=dt;
+   return dt;
+  }
+  const now=context.currentTime,elapsed=now-session.previous;
+  session.previous=now;
+  const length=session.voices[0].buffer.duration;
+  scene.audioPosition=(session.offset+now-session.start)%length;
+  const left=(scene.story.duration-scene.elapsed)/Number($('speed').value)-elapsed;
+  prepareReturn(left,length-scene.audioPosition);
+  if(session.next&&now>=session.handoff)lyrics.sync(session.next.parts,now,false);
+  else showVerse();
+  return elapsed;
+ }
+ function transport(on,choosing=false){
+  if(choosing&&session){
+   // Pause the calendar, leaving a little music under the episode picker.
+   keepLead();
+   const gain=session.bus.gain,now=context.currentTime,level=gain.value;
+   gain.cancelScheduledValues(now);gain.setValueAtTime(level,now);
+   gain.linearRampToValueAtTime(Math.min(level,.48),now+.6);
+   gain.linearRampToValueAtTime(0,now+8);
+   for(const voice of session.voices)voice.stop(now+8.01);
+   return;
+  }
+  if(!on||!enabled){endSession(!on&&(!!scene||year!==1453));return}
   ready();
+  if(!scene&&session?.next){
+   const next=session.next;
+   const position=next.from+(context.currentTime-next.start)*next.rate;
+   if(Math.abs(position-seconds(t))<.1*next.rate){
+    release(session);
+    session=next;
+    return;
+   }
+  }
+  // While decoding a new song, keep the last one audible. The map and
+  // captions must never follow that old song's clock.
+  if(scene){playMovement();return}
   if(!score){loadScore();return}
-  perform(seconds(t),timelineRate(),false);
+  switchTo(perform(seconds(t),timelineRate(),false));
  }
  function time(dt){
   // Slow downloads must not block the year slider. On arrival transport()
   // seeks to the current year, including after a drag or speed change.
   if(atlasScore&&enabled&&!score&&loading)return t;
-  if(!session||session.trial)return pointAt(seconds(t)+dt*timelineRate());
+  if(!session||session.trial||session.movement)return pointAt(seconds(t)+dt*timelineRate());
   const now=context.currentTime;
   lyrics.sync(session.parts,now,false);
   const elapsed=Math.max(0,now-session.start);
@@ -187,7 +358,7 @@ const soundtrack=(()=>{
  function refreshButtons(){
   $('watchTransition').disabled=$('musicStart').disabled=apply.disabled=preview.disabled=loading>0||!score;
   for(let i=0;i<2;i++)$('reset'+i).disabled=$('choose'+i).disabled=loading>0||!score;
-  $('musicHelp').textContent=loading?'正在读取音频…':custom.some(Boolean)?'替换的曲目不显示歌词，刷新后恢复内置原唱。':help;
+  $('musicHelp').textContent=loading?'正在读取音频…':scene?'局势使用独立配乐。换曲和 627 年接唱设置只影响通史。':custom.some(Boolean)?'替换的曲目不显示歌词，刷新后恢复内置原唱。':help;
  }
  async function load(i,file){
   loading++;refreshButtons();error();stopPreview();
@@ -233,13 +404,13 @@ const soundtrack=(()=>{
    for(const b of tune.querySelectorAll('button:not([data-close])'))b.disabled=true;
    return;
   }
-  ready();loadScore();
+  ready();refreshButtons();loadScore();
  };
  tune.addEventListener('close',()=>{stopPreview();if(enabled&&!valid())updateEnabled(false)});
  preview.onclick=()=>{
   if(session?.trial){stopPreview();return}
   if(!valid())return;
-  ready();perform(pivot-6,1,true);
+  ready();switchTo(perform(pivot-6,1,true));
   preview.innerHTML=icon('pause')+'<span>停止试听</span>';
   $('mixCursor').hidden=false;
   showProgress();
@@ -252,6 +423,7 @@ const soundtrack=(()=>{
   if(!valid())return;
   stopPreview();ready();updateEnabled(true);tune.close();
   if(e.currentTarget.id==='watchTransition'){
+   if(scene)situations.leave();
    $('speed').value='1';setFollow(true);seek(pointAt(pivot-6*timelineRate()),'drag');
   }
   const fromBeginning=e.currentTarget.id==='musicStart';
@@ -259,7 +431,7 @@ const soundtrack=(()=>{
   start(fromBeginning);
  };
  $('disableMusic').onclick=()=>{stopPreview();updateEnabled(false);tune.close()};
- $('speed').addEventListener('change',()=>{if(playing&&enabled)transport(true)});
+ $('speed').addEventListener('change',changeSpeed);
  updateEnabled(!!window.AudioContext);
- return {time,seconds,transport,stopPreview,updateTitle};
+ return {time,seconds,transport,stopPreview,updateTitle,warm,sceneStep,showVerse};
 })();

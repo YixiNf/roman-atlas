@@ -1,0 +1,32 @@
+{
+  "title": "Song of Carthage",
+  "source": "https://www.youtube.com/watch?v=8YmhTlF8CiQ",
+  "translationSource": "https://www.bilibili.com/video/BV1pz4y1G78u/",
+  "duration": 105,
+  "quietTail": 1.88,
+  "lang": "la",
+  "edit": "Carthage.mp4 原速选取 31.955–69.170、102.840–119.910、204.205–229.760、270.052–296.552 秒。三处交叠 0.18、0.18、0.98 秒，保留合唱和弦乐尾声。起始淡入 0.15 秒，末尾淡出 3.4 秒。",
+  "cues": [
+    [10.18, 15.46, "A mari usque ad mare regnamus!", "从此海到彼海，皆归我等统治！"],
+    [15.46, 20.72, "A mari usque ad mare regnamus!", "从此海到彼海，皆归我等统治！"],
+    [20.72, 24.94, "Audite, Romani!", "罗马人啊，听着！"],
+    [24.94, 29.25, "Audite, Romani!", "罗马人啊，听着！"],
+    [29.25, 33.49, "Saguntum captum est!", "萨贡托陷落了！"],
+    [33.49, 37.19, "Saguntum captum est!", "萨贡托陷落了！"],
+    [37.19, 41.39, "O inimice, o Carthago,", "仇敌啊，迦太基啊，"],
+    [41.39, 45.59, "O Hannibal, hic et nunc, audi!", "汉尼拔啊，此时此地，听我说！"],
+    [45.59, 49.85, "Hic manebimus optime!", "此地正宜我等安身！"],
+    [49.85, 54.10, "Hic manebimus optime!", "此地正宜我等安身！"],
+    [54.10, 58.34, "Urbi ferro flammaque minatus est,", "他曾以刀兵与烈火威胁罗马，"],
+    [58.34, 62.56, "Urbi ferro flammaque minatus est,", "他曾以刀兵与烈火威胁罗马，"],
+    [62.56, 66.81, "Haec olim meminisse iuvabit.", "他日忆及此刻，也会心生快慰。"],
+    [66.81, 71.01, "Haec olim meminisse iuvabit.", "他日忆及此刻，也会心生快慰。"],
+    [71.01, 75.25, "Vade, Carthago,", "退去吧，迦太基，"],
+    [75.25, 79.45, "Hic mare nostrum est!", "这片海属于我们！"],
+    [79.45, 83.69, "Carthago delenda est!", "迦太基必须毁灭！"],
+    [83.69, 87.93, "Carthago delenda est!", "迦太基必须毁灭！"],
+    [87.93, 92.16, "Carthago delenda est!", "迦太基必须毁灭！"],
+    [92.16, 96.39, "Carthago delenda est!", "迦太基必须毁灭！"],
+    [96.39, 100.73, "Carthago delenda est!", "迦太基必须毁灭！"]
+  ]
+}

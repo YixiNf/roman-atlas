@@ -1,0 +1,90 @@
+#openStories{color:var(--ruby);font-weight:600}
+.inEpisode #openStories{box-shadow:inset 0 -2px var(--ruby)}
+#storyMenu{width:465px;scroll-padding-top:68px}
+#episodeList button span{min-width:0;white-space:normal}
+#episodeList strong,#overture h2{text-wrap:balance}
+#overture h2,.titleLatin{text-align:center;max-width:95%}
+.autoScenes{display:flex;gap:8px;align-items:center;margin:16px 24px;color:#614932;cursor:pointer}
+.autoScenes input{margin:0;accent-color:var(--ruby);width:16px;height:16px}
+#episodeList{padding:0 24px}
+#episodeList button{display:flex;width:100%;padding:17px 4px;gap:19px;justify-content:flex-start;border-top:1px solid var(--edge);text-align:left}
+#episodeList button:hover{background:linear-gradient(90deg,transparent,#b3936420,transparent)}
+#episodeList button[aria-current=true]{color:var(--ruby);background:linear-gradient(90deg,transparent,#a4452a16,transparent)}
+#episodeList b{display:grid;place-content:center;flex:none;color:#ffe5b2;background:linear-gradient(130deg,#953f30,#66271f);font:21px var(--number);width:46px;height:46px;border-radius:50%;outline:1px solid #daad72;outline-offset:-4px;box-shadow:0 0 0 1px #82512e}
+#episodeList strong{display:block;font:700 19px/1.45 var(--serif);letter-spacing:1px}
+#episodeList small{display:block;margin:3px 0;color:var(--muted);font:14px var(--number);font-variant-numeric:tabular-nums}
+#episodeList em{display:block;font:12px/1.5 var(--number);letter-spacing:.35px;color:var(--ruby)}
+#episodeList svg{width:20px;color:var(--ruby);margin-left:auto;flex:none}
+#episodeHint{border-top:1px solid var(--edge);color:var(--muted);font-size:12px;line-height:1.7;padding:15px 24px}
+#overture{position:absolute;inset:0;z-index:4;display:grid;justify-items:center;align-content:center;pointer-events:none;color:#f9dda0;background:radial-gradient(ellipse at center,#441a14df,#25100cec 70%,#1e100cf5);text-shadow:0 2px 12px #23100e;animation:unveil var(--length) ease-in-out both}
+#overture .titleSeal{width:clamp(56px,11vh,108px);position:relative;display:grid;place-items:center;animation:seal var(--length) ease-out both}
+.titleSeal svg{width:100%;grid-area:1/1}
+.titleSeal b{grid-area:1/1;font:clamp(21px,4vh,38px) var(--number);margin-bottom:10%}
+.titleLatin{font:clamp(11px,1.6vw,17px) var(--number);letter-spacing:.28em;margin:1.4vh 0}
+#overture h2{color:#fff4d7;font-size:clamp(23px,4.7vw,56px);letter-spacing:.14em;padding-left:.14em;animation:inscribe var(--length) ease-out both}
+.titleYears{display:flex;align-items:center;gap:18px;font:clamp(14px,1.8vw,20px) var(--number);margin-top:1.6vh;letter-spacing:1px}
+.titleYears:before,.titleYears:after{content:"";height:1px;width:min(14vw,120px);background:linear-gradient(90deg,transparent,#d5a974)}
+.titleYears:after{transform:rotate(180deg)}
+@keyframes unveil{0%,100%{opacity:0}14%,68%{opacity:1}}
+@keyframes seal{0%{transform:scale(1.38);opacity:0}28%,100%{transform:scale(1);opacity:1}}
+@keyframes inscribe{0%,8%{clip-path:inset(0 50%)}34%,100%{clip-path:inset(0)}}
+#episodeTime{flex:1;min-width:0;--played:0%}
+.episodeMeta{display:flex;align-items:center;gap:16px;white-space:nowrap;line-height:1.5}
+#episodeName{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font:700 19px/1.5 var(--serif);letter-spacing:1px;color:var(--ruby)}
+#episodeName:hover{text-decoration:underline;text-underline-offset:4px}
+#episodeDate{flex:none;font:16px/1.5 var(--number);padding-left:16px;border-left:1px solid var(--edge)}
+#episodeClock{margin-left:auto;color:var(--muted);font:15px var(--number);font-variant-numeric:tabular-nums}
+#skipEpisode{font-size:13px;color:#734b31;gap:3px;padding:4px}
+#skipEpisode:hover{color:var(--ruby);background:#dac6a544}
+#skipEpisode svg{width:15px;height:15px}
+#episodeAxis{position:relative;height:39px}
+#episodeRail,#episodeMarks{position:absolute;top:50%;transform:translateY(-50%);width:100%;height:4px}
+#episodeRail{background:#d5c6ab;border-radius:4px}
+#episodeRail div{height:100%;width:var(--played);background:var(--ruby);border-radius:4px}
+#episodeMarks i{position:absolute;top:2px;transform:translate(-50%,-50%) rotate(45deg);width:9px;height:9px;background:#ad8953;border:1px solid var(--paper)}
+#episodeMarks i.passed{background:var(--ruby)}
+#episodeMarks:after{content:"";position:absolute;top:2px;left:var(--played);transform:translate(-50%,-50%);height:13px;width:13px;border-radius:50%;background:var(--ruby);border:2px solid var(--paper);box-shadow:0 0 0 1px #862820,0 1px 3px #40190a70}
+#episodeScrub{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+#episodeAxis:focus-within{outline:1px dotted var(--ruby)}
+#acts{display:flex;gap:3px}
+#acts button{min-width:0;flex:1 0 0;overflow:hidden;height:30px;background:#e9dfcd;color:#6e5139;font:600 13px var(--serif);letter-spacing:1px;border-radius:2px}
+#acts button:hover{background:#deccb0}
+#acts button[aria-current=true]{color:#81271f;background:#e7cfc3;box-shadow:inset 0 -2px #a74436}
+@media(min-width:1100px){#acts button{flex-grow:var(--span);min-width:max-content;padding:0 5px}}
+@media(max-width:1130px){.duration{display:none}}
+@media(max-width:1100px) and (min-height:556px) and (orientation:portrait){
+ .inEpisode #eventYear{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .inEpisode #story .eventtop{min-width:0;gap:5px}
+ .inEpisode #eventSource{flex:none}
+}
+@media(max-width:940px),(max-height:555px){
+ .episodeMeta{gap:9px}#episodeName{font-size:16px;letter-spacing:0}#episodeDate{padding-left:8px;font-size:14px}
+ #episodeClock{display:none}#skipEpisode{margin-left:auto}
+ #acts button{letter-spacing:0;font-size:12px}
+}
+@media(max-width:760px),(max-height:555px){
+ #episodeTime{width:100%;flex:none}
+ #episodeAxis{height:30px}#acts button{height:25px}
+ .episodeMeta{gap:6px}#episodeName{font-size:14px}#episodeDate{font-size:12px;padding-left:6px}#skipEpisode{font-size:12px;padding:4px 0}
+ #episodeMarks i{width:7px;height:7px}
+}
+@media(max-width:450px){
+ #acts{gap:2px}#acts button{font-size:11px}
+ #skipEpisode i{display:none}#episodeDate{font-size:12px}
+ #storyMenu .row,#episodeHint,#episodeList{padding-left:16px;padding-right:16px}
+ .autoScenes{margin:14px 16px}#episodeList button{gap:12px}
+ #episodeList strong{font-size:17px}#episodeList em{letter-spacing:0}
+ #episodeList b{width:40px;height:40px;font-size:17px}
+}
+@media(max-width:405px){nav{gap:0}nav button{padding-inline:6px}#full{display:none}}
+@media(max-width:360px){#acts button{font-size:10px}#episodeName{font-size:12px}#episodeList svg{display:none}}
+@media(max-height:555px){
+ #episodeTime{flex:1;width:auto}
+ #episodeAxis{height:25px}#acts button{height:22px}
+}
+@media(max-height:555px) and (max-width:610px){
+ .inEpisode #transport{width:122px}.inEpisode .playline{gap:1px}
+ .inEpisode #back,.inEpisode #forward{display:none}
+ #episodeName{font-size:12px}#episodeDate{font-size:11px}
+ #acts button{font-size:10px}
+}

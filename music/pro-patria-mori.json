@@ -1,0 +1,30 @@
+{
+  "title": "Pro Patria Mori",
+  "source": "https://www.youtube.com/watch?v=v7eoCDAGWXo",
+  "lyricSource": "https://lyricstranslate.com/en/farya-faraji-pro-patria-mori-lyrics",
+  "lang": "la",
+  "duration": 150,
+  "quietIntro": 0.03,
+  "quietTail": 0.14,
+  "edit": "ProPatriaMori.mp4 取 31.14–80.46、92.683–136.78、149.0035–191.14、206.4745–221.671 秒，按拍点各交叠 0.25 秒。保留三段诗节和全部副歌，135.5 秒起用 2 秒将拨弦尾声提升 3.5 分贝，首尾各淡入 0.14 秒、淡出 0.33 秒。",
+  "cues": [
+    [6.18, 12.53, "Angustam amice pauperiem pati", "愿少年学会安然忍受清贫，"],
+    [12.53, 18.75, "robustus acri militia puer", "在艰苦的军旅中练就一身筋骨。"],
+    [18.75, 25.04, "condiscat et Parthos ferocis", "愿他纵马迎战骁勇的帕提亚人，"],
+    [25.04, 31.56, "vexet eques metuendus hasta.", "长矛在手，令敌人胆寒。"],
+    [31.56, 37.86, "Dulce et decorum est pro patria mori!", "为国捐躯，何其甘美，何其光荣！"],
+    [37.86, 44.33, "Dulce et decorum est pro patria mori!", "为国捐躯，何其甘美，何其光荣！"],
+    [50.34, 56.64, "Dulce et decorum est pro patria mori!", "为国捐躯，何其甘美，何其光荣！"],
+    [56.64, 62.9, "Mors et fugacem persequitur virum,", "死神也紧追着临阵脱逃的人。"],
+    [62.9, 69.15, "nec parcit imbellis iuventae", "怯战的少年纵然转身奔逃，"],
+    [69.15, 75.35, "poplitibus timidoque tergo.", "腿弯与脊背也难逃一劫。"],
+    [75.35, 81.62, "Dulce et decorum est pro patria mori!", "为国捐躯，何其甘美，何其光荣！"],
+    [81.62, 87.99, "Dulce et decorum est pro patria mori!", "为国捐躯，何其甘美，何其光荣！"],
+    [95.78, 102.03, "Virtus repulsae nescia sordidae,", "美德不因落选而蒙羞，"],
+    [102.03, 108.24, "intaminatis fulget honoribus,", "自有无瑕的荣光照耀。"],
+    [108.24, 114.51, "nec sumit aut ponit securis", "它执掌权柄，或是放下权柄，"],
+    [114.51, 120.75, "arbitrio popularis aurae.", "从不随民意的风向而转。"],
+    [120.75, 126.98, "Dulce et decorum est pro patria mori!", "为国捐躯，何其甘美，何其光荣！"],
+    [126.98, 133.17, "Dulce et decorum est pro patria mori!", "为国捐躯，何其甘美，何其光荣！"]
+  ]
+}

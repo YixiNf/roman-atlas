@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 const icons={
+ flag:'<path d="M5 22V3m0 1c6-5 8 5 15 0v10c-7 5-9-5-15 0"/>',
  book:'<path d="M12 6C8 3 4 4 2 4.7v14C5 18 8 17 12 20c4-3 7-2 10-1.3v-14C20 4 16 3 12 6v14"/>',
  layers:'<path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
  info:'<circle cx="12" cy="12" r="9.4"/><path d="M11 11h1v5m-1 0h2m-1-9v.5"/>',

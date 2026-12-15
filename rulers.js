@@ -20,7 +20,9 @@ function coin(r){
  return span;
 }
 function updateRulers(){
- const group=geoData.rulers.filter(r=>r.begin<=year&&year<=r.end);
+ const event=scene?.story.entries[scene.index];
+ const reign=event?.[0]===year?event[13]:year;
+ const group=geoData.rulers.filter(r=>r.begin<=reign&&reign<=r.end);
  if(group.length===2&&group[0].side==='E')group.reverse();
  const split=group.length===2;
  currentRulers=group;

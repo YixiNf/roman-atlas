@@ -66,7 +66,10 @@ const lyrics=(()=>{
   if(part.loopEnd&&time>=part.loopEnd){
    time=part.loopStart+(time-part.loopStart)%(part.loopEnd-part.loopStart);
   }
-  const cue=cues.find(c=>time>=c.start&&time<c.stop);
+  show(cues,time,trial);
+ }
+ function show(lines,time,trial=false){
+  const cue=toggle.checked&&lines.find(c=>time>=c.start&&time<c.stop);
   if(!cue){clear();return}
   const target=trial?sample:panel;
   if(current===cue&&display===target)return;
@@ -92,5 +95,5 @@ const lyrics=(()=>{
  }
  const observer=new ResizeObserver(place);
  for(const id of ['field','maptools','legend'])observer.observe($(id));
- return {sync,clear};
+ return {sync,show,clear};
 })();
