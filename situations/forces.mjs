@@ -25,7 +25,7 @@ export function compileForces(track,events,ids,times,duration,project){
  const text=v=>typeof v==='string'&&v.trim().length>0;
  const units=[];
  if(!records.length)throw Error('Missing forces for '+track);
- for(const {at,side,unit,name,strength,note,path,refs,order} of records){
+ for(const {at,side,emblem,unit,name,strength,note,path,refs,order,period,motion} of records){
   const [id,year,place]=at,index=ids.indexOf(id),event=events[index];
   const fail=reason=>{throw Error('Invalid '+track+' force '+index+' '+(unit??'')+' ('+reason+')')};
   if(!event||year!==event[0]||place!==event[5])fail('event');
@@ -33,6 +33,12 @@ export function compileForces(track,events,ids,times,duration,project){
   if(start<units.at(-1)?.start)fail('ordering');
   if(units.some(row=>row.index===index&&row.name===name))fail('duplicate record');
   if(!['rome','east','ally','rival'].includes(side)||![unit,name,strength,note].every(text))fail('description');
+  if(emblem!==undefined&&!['eagle','star','tanit','cross','lion','crescent'].includes(emblem))fail('emblem');
+  if(period!==undefined&&!text(period))fail('period');
+  // Stagger a pursuit or a withdrawal within the same scene. These offsets
+  // are animation cues, separate from the date attached to each source.
+  if(motion!==undefined&&(!Array.isArray(motion)||motion.length!==2||!motion.every(Number.isFinite)||
+     motion[0]<0||motion[0]>=motion[1]||motion[1]>1||path.length<2))fail('motion');
   if(!path[0]?.[2]||!path.at(-1)[2])fail('missing location');
   const points=path.map(([lon,lat,...info])=>{
    if(![lon,lat].every(Number.isFinite)||Math.abs(lon)>180||Math.abs(lat)>90||info.length>2||!info.every(text))fail('waypoint');
@@ -48,7 +54,8 @@ export function compileForces(track,events,ids,times,duration,project){
    if(!text(title)||!text(url)||new URL(url).protocol!=='https:'||(section!==undefined&&!text(section)))fail('reference '+key);
    return [title+(section?' · '+section:''),url];
   });
-  units.push({index,year,place,start,end,side,unit,name,strength,note,path:points,refs:links,order});
+  const date=period??((year<0?'前':'')+Math.abs(year)+'年'+event[1]);
+  units.push({index,year,date,place,start,end,motion,side,emblem,unit,name,strength,note,path:points,refs:links,order});
  }
  return units;
 }

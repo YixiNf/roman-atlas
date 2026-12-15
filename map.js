@@ -1,4 +1,5 @@
 const {events,cities,regions,borders}=geoData;
+const featuredCities=cities.flatMap((city,i)=>city[6]?[i]:[]);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const toTime=y=>y<0?y+753:y+752;
@@ -179,7 +180,7 @@ function centerIndex(){
  return 0;
 }
 function cityVisible(i){
- if(year<cities[i][4])return false;
+ if(year<cities[i][4]||year>=(cities[i][5]??Infinity))return false;
  if(i===2&&((year>=-146&&year<-29)||year>=698))return false;
  if(i===25&&year>=-396||i===26&&year>850||i===23&&year>700||i===27&&year>=700)return false;
  if(i===9&&year<285&&view.s<.29)return false;
@@ -202,8 +203,10 @@ function labelsInView(){
   if(portrait()&&(id==='story'||id==='legend'))continue;
   reserve(el.offsetLeft-4,el.offsetTop-4,el.offsetWidth+8,el.offsetHeight+8);
  }
- callouts.place(can,reserve);
- marches.place(can,reserve);
+ const overlays=blocked.slice();
+ const visible=(x,y)=>!overlays.some(([a,b,c,d])=>x>a&&x<c&&y>b&&y<d);
+ const pins=marches.pins(),corridor=marches.corridor();
+ callouts.place(can,reserve,pins,corridor);
  if(selection?.record){
   labels.save();earth(labels);
   labels.lineWidth=2/view.s;labels.strokeStyle='#fff4cd';labels.stroke(shapeOf(selection.record));
@@ -217,37 +220,44 @@ function labelsInView(){
  // On narrow maps a single town can use up the entire space available
  // for a successor state or a court without a recorded border.
  const compactEast=small()&&chosenView==='rome'&&mapYear()>=1204;
- if(compactEast){
-  peoples.names(can,reserve);
-  neighbours.names(can,reserve,text,'successors');
- }
  const center=centerIndex(),order=[center,0,1,2,3,4,7,5,8,9,6,11,29,10,13,14,16,20,12,18,15,17,19,21,22,23,24,25,26,27];
  const shown=new Set();
  hitCities=[];
- if($('cities').checked)for(const i of order){
-  if(i<0||shown.has(i)||!cityVisible(i))continue;
+ function showCity(i){
+  if(i<0||shown.has(i)||!cityVisible(i))return;
   shown.add(i);
   const cap=i===center,city=cities[i],name=cityName(i);
-  if(!cap&&i!==1&&i!==0&&i!==29&&i!==2&&i!==7&&i!==3&&i!==4){
-   if(i>10&&i!==11&&i!==13&&s<.245)continue;
-   if(i>18&&s<.45)continue;
-   if(s<.13&&i>8)continue;
-   if(s<.1&&i>5)continue;
+  if(!cap&&!city[6]&&![0,1,2,3,4,7,29].includes(i)){
+   if(i>10&&i!==11&&i!==13&&s<.245)return;
+   if(i>18&&s<.45)return;
+   if(s<.13&&i>8)return;
+   if(s<.1&&i>5)return;
   }
   const [x,y]=point(city[1],city[2]),r=cap?9:3.4;
-  if(!can(x-r,y-r,r*2,r*2))continue;
+  const shared=!can(x-r,y-r,r*2,r*2);
+  if(shared){
+   // An event or a march at the exact city site can share its point.
+   // Keep the name clickable beside that point without painting a second dot.
+   if(!city[6]||x<10||y<10||x>W-10||y>H-10||!visible(x,y))return;
+  }
   const size=cap?fs+4:fs;
   labels.font=(cap?'bold ':'600 ')+size+'px "Songti SC","Noto Serif CJK SC",serif';
   let w=labels.measureText(name).width,h=size+2,dx=w/2+r+5,dy=h/2+r+4;
+  if(shared||selection?.title===name){dx+=11;dy+=11}
   let positions=[[dx,0],[-dx,0],[0,-dy],[0,dy]];
+  if(shared)positions.push([dx,dy],[-dx,dy],[dx,-dy],[-dx,-dy],[dx+26,0],[-dx-26,0],
+   [-dx/2,dy+5],[dx/2,dy+5],[-dx/2,-dy-5],[dx/2,-dy-5],[0,-dy-22],[0,dy+22]);
   if(i===2||i===8||i===3||i===5)positions=[[-dx,0],[0,dy],[dx,0],[0,-dy]];
   if(i===0||i===1)positions=[[dx,0],[0,-dy],[0,dy],[-dx,0]];
   const fit=positions.find(([a,b])=>can(x+a-w/2-3,y+b-h/2-2,w+6,h+4));
-  if(!fit)continue;
+  if(!fit)return;
   const tx=x+fit[0],ty=y+fit[1];
   reserve(tx-w/2-5,ty-h/2-4,w+10,h+8);reserve(x-r-3,y-r-3,2*r+6,2*r+6);
   const dark=cap?'#5b160d':'#38281d';
+  if(shared)labelLeader(x,y,tx,ty,w,h,dark);
   text(name,tx,ty+1,dark,'#fff3dcdc',cap?3.8:3);
+  hitCities.push({i,x,y,tx,ty,w,h});
+  if(shared)return;
   labels.beginPath();labels.arc(x,y,r,0,Math.PI*2);
   labels.fillStyle=cap?'#802820':'#443022';labels.fill();
   labels.lineWidth=cap?1.6:1.4;labels.strokeStyle='#ffefd3';labels.stroke();
@@ -259,8 +269,23 @@ function labelsInView(){
    }
    labels.fillStyle='#ffdf98';labels.fill();
   }
-  hitCities.push({i,x,y,tx,ty,w,h});
  }
+ // Keep the featured city readable when an army leaves or arrives there.
+ // Reserve its name off the route before laying out the moving flags.
+ if($('cities').checked&&featuredCities.some(cityVisible)){
+  const first=blocked.length;
+  for(const [x,y] of pins)reserve(x-6,y-6,12,12);
+  for(const [x,y] of corridor)reserve(x-3,y-3,6,6);
+  for(const i of featuredCities)showCity(i);
+  blocked.splice(first,pins.length+corridor.length);
+ }
+ marches.place(can,reserve,pins,corridor);
+ if(compactEast){
+  peoples.names(can,reserve);
+  neighbours.names(can,reserve,text,'successors');
+ }
+ trails.paint();
+ if($('cities').checked)for(const i of order)showCity(i);
  if(!compactEast)peoples.names(can,reserve);
  neighbours.names(can,reserve,text,compactEast?'others':'all');
  if($('labels').checked)for(const [name,px,py,angle,kind] of regions){
@@ -283,6 +308,11 @@ function drawTip(){
  if(x<0||x>W||y<0||y>H){el.hidden=true;return}
  labels.beginPath();labels.arc(x,y,14,0,Math.PI*2);labels.strokeStyle='#fff8e2';labels.lineWidth=4;labels.stroke();labels.lineWidth=2;labels.strokeStyle='#812018';labels.stroke();
  el.hidden=false;el.innerHTML='<strong>'+title+'</strong><a rel="noopener noreferrer" target="_blank" href="'+url+'">'+detail+' ↗</a>';
+ if(selection.description){
+  const desc=document.createElement('div');
+  desc.textContent=selection.description;
+  el.lastElementChild.before(desc);
+ }
  if(selection.period){
   const dot=document.createElement('b'),period=document.createElement('div');
   dot.style.background=selection.color;el.firstElementChild.prepend(dot);
@@ -345,7 +375,7 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  const [x,y]=pos(e);
  if(!pointers.has(e.pointerId)){
-  map.style.cursor=hit(x,y)||peoples.hit(x,y)||neighbours.hit(x,y)?'pointer':'grab';return
+  map.style.cursor=hit(x,y)||peoples.hit(x,y)||trails.hit(x,y)||neighbours.hit(x,y)?'pointer':'grab';return
  }
  pointers.set(e.pointerId,[x,y]);
  if(!moved&&Math.hypot(x-anchor.cx,y-anchor.cy)<4)return;
@@ -358,12 +388,14 @@ map.onpointermove=e=>{
 map.onpointerup=map.onpointercancel=e=>{
  pointers.delete(e.pointerId);resetAnchor();map.style.cursor='grab';
  if(e.type==='pointercancel'||moved)return;
- const [x,y]=pos(e),p=hit(x,y),group=peoples.hit(x,y);clearTip();
+ const [x,y]=pos(e),p=hit(x,y),group=peoples.hit(x,y),trail=trails.hit(x,y);clearTip();
  if(p){
   pause();const item=cities[p.i];
-  selection={pos:item.slice(1,3),title:cityName(p.i),url:item[3],detail:'查看古地名记录'};
+  selection={pos:item.slice(1,3),title:cityName(p.i),url:item[3],description:item[6],detail:'查看古地名记录'};
  }else if(group){
   peoples.select(group);
+ }else if(trail){
+  roster.open(scene.story,trail);return;
  }else{
   const r=neighbours.hit(x,y);
   if(r)neighbours.select(r,x,y);

@@ -111,10 +111,13 @@ function makeCallouts(events,local=null){
  }
  function position(note,x,y,points,pins,can,placed,radius){
   const w=note.button.offsetWidth,h=note.button.offsetHeight;
-  const gap=small()?radius+9:32;
+  const wide=local&&H<280&&W>=500&&marches.active();
+  const gap=wide?44:small()?radius+9:32;
   const left=clamp(x-w/2,10,W-w-10);
   const side=clamp(y-h/2,10,H-h-10),right=x+gap,west=x-gap-w;
   const positions=[[left,y-gap-h],[left,y+gap],[right,side],[west,side]];
+  // On a low landscape map the lyric line and the flag need the middle.
+  if(wide)positions.push(...positions.splice(0,2));
   for(const a of [x-w+15,x-15,right,west])positions.push([a,y-gap-h],[a,y+gap]);
   for(const offset of [h+9,2*(h+9),3*(h+9)]){
    for(const a of [left,west,right,west-offset,right+offset]){
@@ -152,7 +155,7 @@ function makeCallouts(events,local=null){
   }
   return best;
  }
- function place(can,reserve){
+ function place(can,reserve,armyPoints,corridor){
   let changed=false;
   for(const note of notes){
    const [x,y]=point(note.px,note.py);
@@ -167,9 +170,10 @@ function makeCallouts(events,local=null){
   const crowded=(small()&&order.length>=(H<300?2:4))||(chosenView==='all'&&order.length>1);
   if(local||!playing||crowded||reading)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx)||b.start-a.start);
   const points=order.map(({px,py})=>point(px,py));
-  const pins=peoples.locations().concat(neighbours.locations(),marches.pins());
+  const pins=peoples.locations().concat(neighbours.locations(),armyPoints,corridor);
   const center=centerIndex();
   if($('cities').checked&&center>=0)points.push(point(cities[center][1],cities[center][2]));
+  if($('cities').checked)for(const i of featuredCities)if(cityVisible(i))points.push(point(cities[i][1],cities[i][2]));
   const placed=[];
   const radius=crowded?7:11;
   const pad=crowded?4:6;
@@ -196,14 +200,18 @@ function makeCallouts(events,local=null){
    const endX=clamp(x,a+6,a+w-6),endY=clamp(y,b+2,b+h-2);
    labels.save();
    labels.globalAlpha=opacity;
-   labels.beginPath();labels.moveTo(x,y);labels.lineTo(endX,endY);
+   const shared=armyPoints.some(([u,v])=>Math.hypot(x-u,y-v)<radius);
+   const lead=Math.max(1,Math.hypot(x-endX,y-endY)),inset=shared?radius/lead:0;
+   labels.beginPath();labels.moveTo(x+(endX-x)*inset,y+(endY-y)*inset);labels.lineTo(endX,endY);
    labels.lineWidth=3;labels.strokeStyle='#fff3d6';labels.stroke();
    labels.lineWidth=1.5;labels.strokeStyle=color;labels.stroke();
    labels.beginPath();labels.arc(x,y,radius,0,Math.PI*2);
-   labels.fillStyle='#fff0d8c9';labels.fill();
+   if(!shared){labels.fillStyle='#fff0d8c9';labels.fill()}
    labels.lineWidth=4;labels.strokeStyle='#ffefd4';labels.stroke();
    labels.lineWidth=1.8;labels.strokeStyle=color;labels.stroke();
-   labels.beginPath();labels.arc(x,y,radius/2.75,0,Math.PI*2);labels.fillStyle=color;labels.fill();
+   if(!shared){
+    labels.beginPath();labels.arc(x,y,radius/2.75,0,Math.PI*2);labels.fillStyle=color;labels.fill();
+   }
    labels.restore();
    reserve(x-radius-2,y-radius-2,2*radius+4,2*radius+4);
   }

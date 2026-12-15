@@ -9,27 +9,35 @@ const roster=(()=>{
   if(value!==undefined)el.textContent=value;
   return el;
  };
- const stamp=({row,story})=>yearName(row.year)+(row.start===story.times[row.index]?story.entries[row.index][10]:'')+' · '+row.place;
- const numerals=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV'];
- const chinese=['','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
+ const stamp=({row})=>row.date+' · '+row.place;
+ // Numbered legions include Antony's XXXV. Index the exact number, so a
+ // search for V never also returns IV, VI or XXXV.
+ const ones=['','I','II','III','IV','V','VI','VII','VIII','IX'];
+ const han=['','一','二','三','四','五','六','七','八','九'];
+ const numerals=Array.from({length:40},(_,n)=>'X'.repeat(Math.floor(n/10))+ones[n%10]);
+ const chinese=numerals.map((_,n)=>['','十','二十','三十'][Math.floor(n/10)]+han[n%10]);
  const normalize=word=>word.normalize('NFKC').toUpperCase().replace(/[\s·,，]/g,'');
  const records=geoData.stories.flatMap((story,i)=>{
   filter.add(new Option(storyNumber(i)+' · '+story.name,String(i)));
   return story.forces.map(row=>{
    const label=storyNumber(i)+' · '+story.name;
-   const words=[label,row.unit,row.name,row.note,row.strength,stamp({row,story}),story.entries[row.index][1],
+   const words=[label,row.unit,row.name,row.note,row.strength,stamp({row}),yearName(row.year),story.entries[row.index][1],
     ...row.path.map(p=>p[2]),...(row.order??[]).flat()].join(' ');
    const numbers=new Set(words.match(/\b[IVX]+\b/g)??[]);
+   for(const [,first,last] of words.matchAll(/\b([IVX]+)–([IVX]+)\b/g)){
+    const a=numerals.indexOf(first),b=numerals.indexOf(last);
+    if(a>0)for(let n=a+1;n<b;n++)numbers.add(numerals[n]);
+   }
    for(const [,n] of words.matchAll(/第([一二三四五六七八九十]+)军团/g)){
     const roman=numerals[chinese.indexOf(n)];
     if(roman)numbers.add(roman);
    }
-   return {row,story,i,label,words:normalize(words),numbers};
+   return {...marches.trail(row),story,i,label,words:normalize(words),numbers};
   });
  });
  let selected,results=[],site=-1,replay=0,noticeTimer;
  function matches(query,item){
-  const digits=query.match(/^第?(\d{1,2}|[IVX]+|十[一二三四五]?|[一二三四五六七八九])(?:军团)?$/);
+  const digits=query.match(/^第?(\d{1,2}|[IVX]+|[一二三四五六七八九十]{1,3})(?:军团)?$/);
   if(!digits)return item.words.includes(query);
   const token=digits[1],n=Number(token)||chinese.indexOf(token);
   const roman=numerals[n]??token;
@@ -53,8 +61,7 @@ const roster=(()=>{
    btn.style.setProperty('--unit',marches.colors[row.side]);
    btn.title=item.label+' · '+row.name;
    text.append(element('small',stamp(item)),element('b',row.unit));
-   btn.innerHTML=icon('standard');
-   btn.append(text);
+   btn.append(standards.icon(row),text);
    btn.onclick=()=>{select(item);showList(false);if(!$('chooseForce').offsetWidth)return;article.focus()};
    item.button=btn;
    fragment.append(btn);
@@ -84,6 +91,7 @@ const roster=(()=>{
   $('forcePage').textContent=(i+1)+' / '+results.length;
   article.style.setProperty('--unit',marches.colors[row.side]);
   $('forceStamp').textContent=label+'　'+stamp(item);
+  $('unitFlag').replaceChildren(standards.icon(row));
   $('unitName').textContent=row.name;
   $('unitStrength').textContent=row.strength;
   $('unitNote').textContent=row.note;
@@ -106,7 +114,7 @@ const roster=(()=>{
   $('traceForce').hidden=!moves||reduceMotion;
   $('waypoints').replaceChildren(...named.map(([, ,name,size],k)=>{
    const btn=element('button'),group=element('span',name);
-   btn.append(element('b',k+1),group);
+   btn.append(group);
    if(size)group.append(element('small',size));
    btn.setAttribute('aria-pressed','false');
    btn.onclick=()=>{stopReplay();highlight(site===k?-1:k);redraw()};
@@ -172,36 +180,18 @@ const roster=(()=>{
   marches.route(ctx,points,color);
   let pointer;
   if(fraction!==undefined){
-   const lengths=[0];
-   for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
-   const d=lengths.at(-1)*fraction,k=lengths.findLastIndex(n=>n<=d);
-   const a=points[k],next=points[k+1],m=next?(d-lengths[k])/(lengths[k+1]-lengths[k]):0;
-   pointer=next?[a[0]+(next[0]-a[0])*m,a[1]+(next[1]-a[1])*m]:a;
+   const {i:k,world}=marches.sample(selected,fraction);
+   pointer=project(world);
    highlight(path.slice(0,k+1).filter(p=>p[2]).length-1);
    ctx.beginPath();
    for(let i=0;i<=k;i++)ctx.lineTo(...points[i]);
    ctx.lineTo(...pointer);ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();
   }
-  const used=[];
-  ctx.font='bold 12px Georgia,serif';
   for(const [i,[x,y]] of sites.entries()){
-   // Separate near-coincident stop numbers without moving the sites themselves.
-   let a=x,b=y;
-   for(let n=0;n<16&&used.some(([u,v])=>Math.hypot(u-a,v-b)<23);n++){
-    const angle=n*Math.PI/4;
-    a=clamp(x+Math.cos(angle)*(n<8?26:47),14,w-14);
-    b=clamp(y+Math.sin(angle)*(n<8?26:47),15,h-15);
-   }
-   if(x!==a||y!==b){
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.stroke();
-    marches.dot(ctx,x,y,3,color);
-   }
-   used.push([a,b]);
-   if(i===site)marches.dot(ctx,a,b,13,'#ffde8f',color);
-   marches.dot(ctx,a,b,9,color);
-   ctx.fillStyle='#fff7e2';ctx.fillText(i+1,a,b+.5);
+   marches.dot(ctx,x,y,3.6,i===0?'#fff1d6':color,i===0?color:'#fff1d6');
   }
-  if(pointer)marches.dot(ctx,...pointer,5,'#ffe89b',color);
+  if(site!==-1&&!pointer)marches.dot(ctx,...sites[site],7,'#ffde8f',color);
+  if(pointer)standards.draw(ctx,[{row,pos:pointer}],w,h,occupied.slice(sites.length));
  }
  function open(story,row){
   const preferred=records.find(item=>row?item.row===row:item.story===story&&item.row.start<=(scene?.elapsed??0)&&item.row.end>(scene?.elapsed??0))
@@ -217,6 +207,7 @@ const roster=(()=>{
  function visit(play){
   dialog.close();
   $('showForces').checked=true;
+  $('keepTrails').disabled=false;
   situations.showForce(selected.story,selected.row);
   if(play)start();
  }
@@ -228,7 +219,7 @@ const roster=(()=>{
  $('nextForce').onclick=()=>select(results[results.indexOf(selected)+1]);
  $('locateForce').onclick=()=>visit(false);
  $('playForce').onclick=()=>visit(true);
- $('shareForce').onclick=async()=>{
+ $('shareForce').onclick=()=>{
   const {story,row,i}=selected;
   const url=new URL(location.href);
   url.hash='';url.search='';
@@ -236,14 +227,11 @@ const roster=(()=>{
   url.searchParams.set('event',story.ids[row.index]);
   url.searchParams.set('force',story.forces.filter(f=>f.index===row.index).indexOf(row)+1);
   if(reading)url.searchParams.set('read',1);
-  try{
-   await navigator.clipboard.writeText(url.href);
+  return copyAtlasLink(url.href,()=>{
    $('forceNotice').textContent='已复制部队记录链接';
    clearTimeout(noticeTimer);
    noticeTimer=setTimeout(()=>{$('forceNotice').textContent=''},1800);
-  }catch{
-   $('shareURL').value=url.href;$('shareDialog').showModal();$('shareURL').select();
-  }
+  });
  };
  dialog.addEventListener('close',stopReplay);
  new ResizeObserver(()=>redraw()).observe(canvas);

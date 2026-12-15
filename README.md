@@ -1,4 +1,4 @@
-# 罗马疆域史 · V4 本地预览
+# 罗马疆域史 · V4.1 本地预览
 
 线上 V3.2 　[魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
@@ -8,7 +8,13 @@
 
 点「局势」里的「部队名录」，按篇章、部队、人物或地点找记录。试试搜「XIII」「第十三军团」或「第13军团」。播放时点军旗可暂停，查看兵力、分队和出处。点地图下方的地名逐站查看，或点「演示行迹」单独回放。可在「图层」隐藏军旗和路线。
 
-11 篇局势的 163 幕中有 200 条部队记录。135 条用连线示意行程，另 65 条只标出能确认的地点或区域。同一支军队在不同阶段可有多条记录。沿途的兵力变化以记载为准，缺少实数时保留军团数、大队数或舰数。移动速度配合叙事节奏。
+军旗随行程推进，走过的路线以淡线保留到本篇结束。点线查看年代、部队和兵力。往回拖动会收起后续路线，也可在「图层」中隐藏已走路线。
+
+红底单头鹰代表罗马主线及西罗马，紫底双头鹰代表东罗马。对手和友军的旗色分别为蓝绿和赭色。旗面图案供辨认阵营，跨时代沿用同一图案。
+
+在「行军图」点「两军对照」，可单独播放、暂停或拖动同一幕里的双方行程。试试第 08 篇的凡湖追逐。关闭行军图即可回到原来的播放位置。
+
+11 篇局势中有 168 幕收录了部队资料。247 条记录包括 217 条路线和 30 处驻地或活动区域，46 幕可对照双方行程。同一支军队可在不同阶段出现，行军方向、间距和速度按叙事示意。兵力沿用记载或标明估数，部队详情中列出依据。
 
 ## 播放局势
 
@@ -27,9 +33,9 @@
 | 03 凯撒的崛起与陨落 | 前 60 至 前 44 年 | 22 | 2:06 | [Hymn of the Legion](https://faryafaraji.bandcamp.com/track/hymn-of-the-legion) · 拉丁语与简中 |
 | 04 共和的终幕 | 前 44 至 前 27 年 | 15 | 1:30 | [S.P.Q.R](https://faryafaraji.bandcamp.com/track/s-p-q-r) · 拉丁语与简中 |
 | 05 太阳神奥勒良 · 世界光复者 | 260 至 274 年 | 15 | 1:30 | [Aurelian](https://www.youtube.com/watch?v=cFmV2rQHCik) · 拉丁语与简中 |
-| 06 西罗马的黄昏 | 406 至 486 年 | 24 | 2:30 | [Pro Patria Mori](https://www.youtube.com/watch?v=v7eoCDAGWXo) · 拉丁语与简中 |
-| 07 查士丁尼之梦 | 533 至 554 年 | 18 | 1:45 | [Belisarius](https://www.youtube.com/watch?v=B_JY76xXrVM) · 拉丁语与简中 |
-| 08 大力神海格力斯的绝望 | 610 至 642 年 | 25 | 2:45 | [Nineveh 627 A.D](https://faryafaraji.bandcamp.com/track/nineveh-627-a-d) · 希腊语与简中 |
+| 06 西罗马的黄昏 | 406 至 486 年 | 25 | 2:30 | [Pro Patria Mori](https://www.youtube.com/watch?v=v7eoCDAGWXo) · 拉丁语与简中 |
+| 07 查士丁尼之梦 | 533 至 554 年 | 19 | 1:45 | [Belisarius](https://www.youtube.com/watch?v=B_JY76xXrVM) · 拉丁语与简中 |
+| 08 大力神海格力斯的绝望 | 610 至 642 年 | 28 | 2:45 | [Nineveh 627 A.D](https://faryafaraji.bandcamp.com/track/nineveh-627-a-d) · 希腊语与简中 |
 | 09 双头鹰的危局 | 1071 年 | 9 | 0:54 | [Hikanatoi](https://faryafaraji.bandcamp.com/track/hikanatoi) · 拉丁语、希腊语与简中 |
 | 10 背叛与光复 | 1203 至 1261 年 | 20 | 2:00 | [Constantinople: Queen of Cities](https://faryafaraji.bandcamp.com/track/constantinople-queen-of-cities) · 器乐 |
 | 11 破碎的大理石柱 | 1453 年 | 20 | 2:22 | [Byzantine Hymn No. 136](https://www.youtube.com/watch?v=HAIWhpHTVpI&t=1539s) · 希腊语与简中 |
@@ -46,9 +52,11 @@
 
 在名录中点链接图标可直接分享一条部队记录。例如 `?episode=3&event=11&force=1` 打开第十三军团，`?episode=11&event=8&force=1` 查看金角湾近景。
 
+在「两军对照」进度条旁点链接图标，分享这一幕的回放。`?episode=8&event=26&compare=1` 打开凡湖追逐，`?episode=8&event=28&compare=1` 打开阿马西亚会战。事件编号沿用首次发布时的编号，新增事件的编号与篇内顺序可能不同。
+
 在网址末尾加上 `?year=-58&view=west` 可直接打开指定年代与视野。公元前年份用负数。视野可选 `all`（全景）、`med`（地中海）、`east`（中东）、`west`（西北欧）和 `north`（东北欧），省略时跟随罗马。
 
-「大事年表」收录 115 条通史事件和 197 幕局势，可按时间、人物、地名或篇名搜索。试试「帕尔米拉」「前 49 年」或「1453 年 5 月 29 日」。
+「大事年表」收录 116 条通史事件和 202 幕局势，可按时间、人物、地名或篇名搜索。搜「查士丁尼大瘟疫」可查看 541 年的埃及和次年春天的君士坦丁堡。
 
 多条地区气泡可以同时出现，各自随时间轴淡出。同屏气泡越多，停留越短。暂停可留住当前气泡，点击气泡可回到事发当年。在「图层」里可以关闭气泡。
 
@@ -61,7 +69,7 @@
 ## 资料与配乐
 
 - 疆域取自 James Bennett 等人与 Seshat 的 [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria)，经分期、投影和简化。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- 地形与水系取自 [Natural Earth](https://www.naturalearthdata.com/)。古城坐标由 [Pleiades contributors](https://pleiades.stoa.org/) 提供，地名译为中文。[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- 地形与水系取自 [Natural Earth](https://www.naturalearthdata.com/)。古城坐标主要由 [Pleiades contributors](https://pleiades.stoa.org/) 提供，地名译为中文。[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 泰西封的位置参考[盖蒂地名辞典](https://www.getty.edu/vow/TGNFullDisplay?english=Y&find=7003692&nation=&place=&subjectid=6001610)。
 - 142 位人物的剪影由 ImageGen 绘制。事件与人物出处收录在地图中。
 - 通史配乐节选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。局势 01 至 10 选用他的作品，11 选用《欧陆风云 V · 凤凰的命运》原声中 KOP-Kören 演唱的《Byzantine Hymn No. 136》。
 
@@ -76,6 +84,10 @@
 [部队资料](situations/forces/) 按篇章的 `track` 分文件保存。每条记录的 `at` 依次填写公开事件编号、年份、地点。事件编号默认为从 1 开始的顺序号。在已有篇章中插入事件时，用 `stories.json` 的 `ids` 保留旧编号，同一幕的新部队追加在末尾，已有分享链接就能继续使用。
 
 `path` 按行程填写经度、纬度、地名及可选的当站兵力。只有经纬度的点用于描线。用 `refs` 标明来源和卷章节次，在 `note` 交代记载、估算和争议。构建时会核对每条记录的年份、地点和参考链接。
+
+用 `period` 标注跨越多年的行程或更具体的日期。`motion` 可选，填写从 0 到 1 之间的起止比例，控制本幕行军先后。双方行军时间有交叠才显示「两军对照」。点位记录不参与回放。
+
+`side` 决定旗色，罗马和东罗马默认使用鹰旗，其他部队默认使用燕尾旗。用 `emblem` 指定特殊图案，参考[罗马军团鹰](https://www.britishmuseum.org/sites/default/files/2020-11/British_Museum_Magazine_Autumn2020_reducedsize.pdf#page=27)、[拜占庭双头鹰](https://www.metmuseum.org/es/met-publications/a-double-headed-eagle-embroidery-battlefield-altar-the-metropolitan-museum-journal-v-41-2006)、[迦太基塔尼特符号](https://collections.louvre.fr/ark%3A/53355/cl010148395)和[波斯星纹](https://www.iranicaonline.org/articles/flags-i/)。图案均在[军旗绘制脚本](situations/standards.js)中绘制。
 
 ### 发布和回滚
 

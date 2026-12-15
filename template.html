@@ -38,12 +38,13 @@
   <div id="field">
   <canvas id="terrain" role="img" aria-label="地中海地形底图"></canvas>
   <canvas id="political" role="img" aria-label="所选年份的疆域"></canvas>
+  <canvas id="trailPaths" aria-hidden="true" hidden></canvas>
   <canvas id="forcePaths" aria-hidden="true" hidden></canvas>
   <canvas id="places" role="img" aria-label="城市与地名，可拖动和缩放"></canvas>
   <div id="load">正在绘制地中海…</div>
   <div class="vignette"></div>
   <div id="groupNames" role="group" aria-label="族群与地方辖区"></div>
-  <div id="forceMarkers" role="group" aria-label="局势部队与兵力" hidden></div>
+  <div id="forceMarkers" role="group" aria-label="本幕军旗" hidden></div>
   <div id="callouts" role="group" aria-label="地区事件"></div>
   <div id="views" role="group" aria-label="地图视野">
    <button data-view="rome" aria-pressed="true" aria-label="罗马主线" title="跟随罗马疆域"><i data-icon="focus"></i>罗马<span>主线</span></button>
@@ -103,6 +104,7 @@
    <label>族群迁徙与地方标记<input type="checkbox" id="showPeoples" checked></label>
    <label>地区事件气泡<input type="checkbox" id="showEvents" checked></label>
    <label>局势中的部队与行迹<input type="checkbox" id="showForces" checked></label>
+   <label>保留本篇已走路线<input type="checkbox" id="keepTrails" checked></label>
    <label>古代城市<input type="checkbox" id="cities" checked></label>
    <label>地区与海域名称<input type="checkbox" id="labels" checked></label>
    <label>叠加 117 年极盛边界<input type="checkbox" id="peak"></label>
@@ -127,7 +129,8 @@
    <div class="episodeMeta">
     <button id="episodeName" aria-label="切换局势"></button>
     <span id="episodeDate"></span><span id="episodeClock"></span>
-    <button id="openForces" aria-haspopup="dialog" title="查看本篇部队、行迹和史料"><i data-icon="standard"></i>部队<span></span></button>
+    <button id="openTrails" aria-haspopup="dialog" title="本篇行军图"><i data-icon="route"></i>行军图</button>
+    <button id="openForces" aria-haspopup="dialog" title="查看本篇部队、行迹和史料"><i data-icon="standard"></i>部队</button>
     <button id="skipEpisode" aria-label="跳过局势"><span>跳过局势</span><i data-icon="forward"></i></button>
    </div>
    <div id="episodeAxis">
@@ -157,7 +160,34 @@
   <button id="forceIndex" aria-haspopup="dialog"><i data-icon="standard"></i>部队名录</button>
  </div>
  <div id="episodeList"></div>
- <div id="episodeHint">点菱形跳到事件。点军旗查看部队、行迹与出处。开启「慢读」可多留些阅读时间。关闭慢读、用 1× 播放时，配乐与事件最合拍。</div>
+ <div id="episodeHint">点菱形跳到事件。点军旗查看部队与出处，点「行军图」回看本篇已经出现的路线。开启「慢读」可多留些阅读时间。关闭慢读、用 1× 播放时，配乐与事件最合拍。</div>
+</dialog>
+<dialog id="trailBook" aria-labelledby="trailHeading">
+ <div class="row">
+  <h2 id="trailHeading">行军图</h2><span id="trailChapter"></span>
+  <button data-close aria-label="关闭行军图"><i data-icon="x"></i></button>
+ </div>
+ <div class="trailFrame">
+  <div class="trailSheet">
+   <div id="trailChart">
+    <canvas id="trailMap" role="img" aria-label="本篇已经出现的行军路线"></canvas>
+    <canvas id="trailReplay" aria-hidden="true" hidden></canvas>
+   </div>
+   <div id="trailPlayer" hidden>
+    <button id="trailRun"></button>
+    <input id="trailTime" type="range" aria-label="两军行程进度" min="0" max="1000" value="0">
+    <span id="trailNotice" role="status">行程示意</span>
+    <button id="shareTrails" aria-label="复制两军对照链接" title="复制两军对照链接"><i data-icon="link"></i></button>
+   </div>
+   <div class="trailInfo">
+    <div id="trailSummary" role="status"></div>
+    <button id="allTrails"><i data-icon="route"></i>看全图</button>
+    <button id="compareTrails" aria-pressed="false">两军对照</button>
+    <button id="trailSource"><i data-icon="book"></i>部队与史料</button>
+   </div>
+  </div>
+  <div id="trailList" role="group" aria-label="按时间排列的行军路线"></div>
+ </div>
 </dialog>
 <dialog id="forces" aria-labelledby="forceHeading">
  <div class="row">
@@ -177,7 +207,7 @@
   <div id="forceDetail">
    <article id="forceArticle" tabindex="0">
     <div id="forceStamp"></div>
-    <div class="unitTitle"><i data-icon="standard"></i><h3 id="unitName"></h3><strong id="unitStrength"></strong></div>
+    <div class="unitTitle"><i id="unitFlag"></i><h3 id="unitName"></h3><strong id="unitStrength"></strong></div>
     <figure id="forceFigure">
      <canvas id="forceMap" role="img"></canvas>
      <button id="traceForce"><i data-icon="play"></i>演示行迹</button>
@@ -255,11 +285,11 @@
  <p>周边色块选绘同时期的主要政权与族群。相邻势力用不同颜色，部分有记载的属国和纳贡方沿用宗主的浅色，点色块可查看关系与出处。远方政权可能重用同色。空白处可能缺少该时段的疆域资料。</p>
  <p>疆域随历史分期更新，图例标出资料年代。原图更新较晚的地区，274 至 282 年的高卢和 1261 至 1278 年的君士坦丁堡周边沿用收复前的轮廓，改按收复后的归属着色。点古城或事件旁的「出处」可查阅史料。</p>
  <p>疆域取自 Bennett 等人与 Seshat 的 <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a>，经投影、简化和海岸校正，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。</p>
- <p>底图由 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 地形和水系数据绘制。古城坐标来自 <a href="https://pleiades.stoa.org/">Pleiades contributors</a>，地名译为中文，采用 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> 许可。</p>
+ <p>底图由 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 地形和水系数据绘制。古城坐标主要来自 <a href="https://pleiades.stoa.org/">Pleiades contributors</a>，地名译为中文，采用 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> 许可。泰西封位置参考<a href="https://www.getty.edu/vow/TGNFullDisplay?english=Y&amp;find=7003692&amp;nation=&amp;place=&amp;subjectid=6001610">盖蒂地名辞典</a>。</p>
  <h3>局势与配乐</h3>
  <p>仅在罗马主线播放时自动进入局势。暂停后，点时间轴年份旁的「局势」可查看当年各幕。点顶部的「局势」可单独播放或关闭自动进入。</p>
- <p>点军旗暂停，查看兵力、分队与史料。虚线示意行程，实线随播放推进。仅能确认驻地或活动区域时只标一个点。点「局势」里的「部队名录」可搜地名、人名和军团番号，例如「第十三军团」。在「图层」中可隐藏部队与行迹。</p>
- <p>红旗和紫旗分别标出罗马主角一方与东罗马部队，蓝绿旗标出其他势力，赭色旗标出援军和协同部队。内战中，同为罗马人的军队也会用不同颜色区分。</p>
+ <p>点军旗或已走路线查看部队与史料。「部队名录」可搜军团番号、人物和地点。虚线是前路，实线是已走路程，淡线保留到本篇结束。</p>
+ <p>在「行军图」中点「两军对照」可回放双方行程。行军速度、间距和旗式为示意。红底单头鹰代表罗马主线及西罗马，紫底双头鹰代表东罗马，蓝绿和赭色分别标出对手与友军。</p>
  <p>悬停或拖动局势进度条可预览事件，点菱形直接定位。左右方向键逐幕移动，Home 和 End 跳到本篇首尾事件。地图按年份分期着色，局势另标季、月或日。</p>
  <p>主线配乐选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。前十篇局势选用他的作品，终篇选用《欧陆风云 V · 凤凰的命运》原声中 KOP-Kören 演唱的圣咏。配乐按原速播放，慢速时循环。人声段落附原文与简中译词。</p>
  <div id="trackSources"></div>

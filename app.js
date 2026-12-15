@@ -256,7 +256,7 @@ function positionLink(){
   url.searchParams.set('event',scene.story.ids[scene.index]);
  }else{
   url.searchParams.set('year',year);
-  if(chosenEvent(year)!==eventIdx)url.searchParams.set('event',eventIdx+1);
+  if(chosenEvent(year)!==eventIdx)url.searchParams.set('event',events[eventIdx][10]);
   if(views[chosenView])url.searchParams.set('view',chosenView);
  }
  if(reading)url.searchParams.set('read',1);
@@ -268,16 +268,17 @@ function notice(message){
  clearTimeout(noticeTimer);
  noticeTimer=setTimeout(()=>{$('mapNotice').textContent=''},1800);
 }
-$('copyLink').onclick=async()=>{
- const url=positionLink(),message=scene?'已复制局势事件链接':'已复制年份链接';
+async function copyAtlasLink(url,success){
  try{
   await navigator.clipboard.writeText(url);
-  notice(message);
  }catch{
   // Embedded players may not grant clipboard access.
   $('shareURL').value=url;openDialog('shareDialog');$('shareURL').select();
+  return;
  }
-};
+ success();
+}
+$('copyLink').onclick=()=>copyAtlasLink(positionLink(),()=>notice(scene?'已复制局势事件链接':'已复制年份链接'));
 $('date').onclick=()=>{
  $('eraSelect').value=year<0?-1:1;$('wantedYear').value=Math.abs(year);
  $('eraSelect').onchange();openDialog('jump');$('wantedYear').select();
@@ -305,7 +306,10 @@ for(const input of $('layers').querySelectorAll('input[type=checkbox]'))input.on
  clearTip();
  if(input.id==='follow'){setFollow(input.checked);if(input.checked)moveTo(automatic());return}
  if(input.id==='showPowers')$('showPeoples').disabled=!input.checked;
- if(input.id==='showForces')marches.sync();
+ if(input.id==='showForces'||input.id==='keepTrails'){
+  $('keepTrails').disabled=!$('showForces').checked;
+  marches.sync();
+ }
  drawLegend();
  if((input.id==='showPowers'||input.id==='showForces'&&scene)&&$('follow').checked)moveTo(automatic());
  else{drawBoundaries(performance.now());labelsInView()}
@@ -335,7 +339,7 @@ function resize(){
  W=map.clientWidth;H=map.clientHeight;
  if(!W||!H)return;
  dpr=Math.min(window.devicePixelRatio||1,2);
- for(const c of [terrain,border,marches.context,labels]){c.canvas.width=Math.round(W*dpr);c.canvas.height=Math.round(H*dpr)}
+ for(const c of [terrain,border,marches.context,trails.context,labels]){c.canvas.width=Math.round(W*dpr);c.canvas.height=Math.round(H*dpr)}
  const mode=portrait()?'stack':small()||H<395?'fold':'float';
  if(mode!==layout){layout=mode;fold(mode==='fold')}
  if(!$('follow').checked)view=chosenView?regionalView():constrain(view);
@@ -352,11 +356,14 @@ relief.decode().then(()=>{
  buildCatalog();resize();
  const story=geoData.stories[Number(query.get('episode'))-1];
  const event=Number(query.get('event')??1);
- const index=story?story.ids.indexOf(event):event-1;
+ const index=story?story.ids.indexOf(event):events.findIndex(entry=>entry[10]===event);
  if(story?.entries[index]){
   const force=story.forces.filter(r=>r.index===index)[Number(query.get('force'))-1];
   if(force){situations.showForce(story,force);roster.open(story,force)}
-  else situations.openEvent(story,index);
+  else{
+   situations.openEvent(story,index);
+   if(query.get('compare')==='1')trails.openComparison();
+  }
  }
  else if(query.has('event')&&events[index]?.[0]===firstYear)seek(t,'initial',index);
  if(year===1453)playState(false);
@@ -364,7 +371,7 @@ relief.decode().then(()=>{
  new ResizeObserver(()=>{if(isReady)labelsInView()}).observe($('lyrics'));
  // The map works on the embedded overview while the detailed terrain streams in.
  const detail=new Image();detail.fetchPriority='low';
- detail.onload=()=>{relief=detail;if(isReady){drawTerrain();roster.redraw()}};
+ detail.onload=()=>{relief=detail;if(isReady){drawTerrain();roster.redraw();trails.redraw()}};
  detail.src='./terrain.webp';}).catch(err=>{
  $('load').hidden=false;$('load').textContent='地图加载失败，请用新版浏览器重新打开。';console.error(err)
 });
