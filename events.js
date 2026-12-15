@@ -1,7 +1,7 @@
 function makeCallouts(events,local=null){
  const root=$('callouts');
  const notes=[],visible=new Set();
- const lastByPower=new Map();
+ const lastAtSite=new Map();
  events.forEach(([date,title,,px,py,,place,summary,frame,power],index)=>{
   if(!place)return;
   // Measure each reading window in playback seconds. A delayed border
@@ -23,15 +23,21 @@ function makeCallouts(events,local=null){
   button.querySelector('b').textContent=caption;
   button.querySelector('time').textContent=stamp;
   button.querySelector('strong').textContent=summary;
-  button.onclick=()=>local?situations.jump(index):readEvent(index);
-  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:local?until:Math.max(start+1.25,change+.55),
+  button.onclick=()=>{
+   if(local){
+    if(portrait())fold(false);
+    situations.jump(index);
+   }else readEvent(index);
+  };
+  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:local?until:change+.55,
    inView:false,end:start,opacity:1,slot:-1};
-  // A linked successor at the same site supersedes the earlier account.
-  if(power!=null){
-   const key=[power,px,py].join('/');
-   const earlier=lastByPower.get(key);
-   if(earlier)earlier.until=start;
-   lastByPower.set(key,note);
+  // A later report at the same site replaces the earlier one. Separate
+  // places keep independent lifetimes, even within the same conflict.
+  if(!local){
+   const key=[power??place,px,py].join('/');
+   const earlier=lastAtSite.get(key);
+   if(earlier&&earlier.date<date)earlier.until=start;
+   lastAtSite.set(key,note);
   }
   notes.push(note);
  });
@@ -63,7 +69,14 @@ function makeCallouts(events,local=null){
    const rate=Math.min(3.4,1+.7*(live.length-1));
    for(const item of live){
     if(rate<=item.rate)continue;
-    item.end=Math.max(item.minEnd,at+(item.end-at)*item.rate/rate);
+    // Shorten the historical window as well as the reading time. At the
+    // faster points on the timeline a few seconds can span decades.
+    let end=at+(item.end-at)*item.rate/rate;
+    if(!local){
+     const deadline=soundtrack.seconds(toTime(item.date)+20/rate);
+     end=Math.max(item.start+1.25/rate,Math.min(end,deadline));
+    }
+    item.end=Math.max(item.minEnd,end);
     item.rate=rate;
    }
   }
@@ -124,6 +137,8 @@ function makeCallouts(events,local=null){
   const avoidsPins=([a,b])=>!pins.some(([px,py,pad=10])=>px>a-pad&&px<a+w+pad&&py>b-pad&&py<b+h+pad);
   if(!camAnim&&note.slot>=0&&fits(positions[note.slot])&&avoidsPins(positions[note.slot])&&clearPath(positions[note.slot]))return positions[note.slot];
   note.slot=positions.findIndex(p=>fits(p)&&avoidsPins(p)&&clearPath(p));
+  // Try a smaller card before covering a court on a short phone screen.
+  if(note.slot<0&&!local&&H<260&&pins.length&&!note.button.classList.contains('stamp'))return;
   if(note.slot<0)note.slot=positions.findIndex(p=>fits(p)&&clearPath(p));
   if(note.slot<0)note.slot=positions.findIndex(fits);
   if(note.slot>=0||!note.button.classList.contains('stamp'))return positions[note.slot];
@@ -149,8 +164,8 @@ function makeCallouts(events,local=null){
   root.hidden=!enabled;
   if(!enabled)return;
   const order=[...visible];
-  const crowded=(small()&&order.length>=4)||(chosenView==='all'&&order.length>1);
-  if(local||!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
+  const crowded=(small()&&order.length>=(H<300?2:4))||(chosenView==='all'&&order.length>1);
+  if(local||!playing||crowded||reading)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx)||b.start-a.start);
   const points=order.map(({px,py})=>point(px,py));
   const pins=peoples.locations().concat(neighbours.locations());
   const center=centerIndex();
@@ -164,7 +179,8 @@ function makeCallouts(events,local=null){
    button.setAttribute('aria-current',String(index===eventIdx));
    // Keep a dated, clickable marker even in a crowded phone viewport.
    let fit;
-   const compact=crowded&&(index!==eventIdx||H<220||small()&&chosenView==='all');
+   const older=reading&&note.start<order[0].start;
+   const compact=older||crowded&&(index!==eventIdx||H<220||small()&&chosenView==='all');
    for(let level=compact?1:0;level<=2;level++){
     button.classList.toggle('brief',level>=1);
     button.classList.toggle('stamp',level===2);
@@ -198,46 +214,111 @@ let callouts=makeCallouts(events);
 
 function readEvent(index){
  const [date]=events[index];
- if(!portrait())fold(false);
+ fold(false);
  go(date,index);
 }
 
+const episodeCounts=new Map();
+function showYearStories(){
+ const button=$('yearStories'),count=episodeCounts.get(year);
+ button.hidden=!!scene||playing||!count||chosenView!=='rome'||!$('follow').checked;
+ if(button.hidden)return;
+ button.classList.toggle('before',t>maxTime/2);
+ button.lastElementChild.textContent='局势 · '+count+' 幕';
+ button.title='查看'+yearName(year)+'的局势事件';
+}
 function buildCatalog(){
  const entries=$('entries'),filter=$('eventSearch'),onlyNotes=$('onlyNotes');
+ const scopes=$('eventScope').children;
+ let scope='all';
+ const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·]/g,'').replaceAll('恺撒','凯撒').replaceAll('君堡','君士坦丁堡');
+ const rows=[];
+ function add(items,story,number){
+  items.forEach((entry,index)=>{
+   const [y,title,body,,,,place,summary]=entry;
+   const when=story?entry[10]:'';
+   if(story)episodeCounts.set(y,(episodeCounts.get(y)??0)+1);
+   const chapter=story?.acts.findLast(([start])=>start<=index)[1];
+   const keywords=normalize([when,title,body,place,summary,story?.name,chapter].join('|'));
+   rows.push({y,when,title,place,story,number,index,keywords});
+  });
+ }
+ add(events);
+ geoData.stories.forEach((story,i)=>add(story.entries,story,String(i+1).padStart(2,'0')));
+ // The displayed ordering can change without changing the original event
+ // index. Several entries in a single episode can share the same date.
+ rows.sort((a,b)=>a.y-b.y);
  function list(){
-  const query=filter.value.trim().replace(/\s+/g,'');
-  const dateQuery=query.match(/^(?:公元)?(前|-)?(\d+)年?$/);
+  const query=normalize(filter.value);
+  const date=query.match(/^(公元)?(前|-)?(\d+)(?:年|$)/);
+  const term=date?query.slice(date[0].length):query;
   const fragment=document.createDocumentFragment();
   let start=-1,total=0;
-  events.forEach(([y,title,body,,,,place,summary],i)=>{
-   if(onlyNotes.checked&&!place)return;
-   if(dateQuery){
-    const n=Number(dateQuery[2]);
-    if(Math.abs(y)!==n||dateQuery[1]&&y>0||query.startsWith('公元')&&!dateQuery[1]&&y<0)return;
-   }else if(query&&![title,body,place,summary].some(s=>s?.includes(query)))return;
+  for(const {y,when,title,place,story,number,index,keywords} of rows){
+   if(scope==='history'&&story||scope==='stories'&&!story||onlyNotes.checked&&!place)continue;
+   if(date&&(Math.abs(y)!==Number(date[3])||(date[2]?y>0:date[1]&&y<0)))continue;
+   if(term&&!keywords.includes(term))continue;
    const era=currentEra(y);
    if(era!==start){
     const h=document.createElement('h3');h.textContent=eras[era][1];fragment.append(h);start=era;
    }
    const b=document.createElement('button');
-   const date=document.createElement('span');date.textContent=yearName(y);
-   b.append(date,title);b.id='event'+i;
-   if(i===(scene?chosenEvent(year):eventIdx))b.className='now';
+   const stamp=document.createElement('time');stamp.textContent=yearName(y);
+   if(when){
+    const detail=document.createElement('small');detail.textContent=when;stamp.append(detail);
+   }
+   const content=document.createElement('span');content.textContent=title;
+   b.append(stamp,content);
+   if(story){
+    const source=document.createElement('small');
+    source.textContent='局势 '+number+' · '+story.name;
+    content.append(source);
+   }
+   if(story===scene?.story&&index===eventIdx)b.setAttribute('aria-current','true');
    if(place){
-    const region=document.createElement('small');
+    const region=document.createElement('small');region.className='catalogPlace';
     region.innerHTML=icon('pin');region.append(place);b.append(region);
    }
-   b.onclick=()=>{$('catalog').close();setFollow(true);readEvent(i)};
+   b.onclick=()=>{
+    $('catalog').close();
+    if(story){
+     fold(false);
+     situations.openEvent(story,index);
+    }
+    else{setFollow(true);readEvent(index)}
+   };
    fragment.append(b);total++;
-  });
+  }
   $('totalEvents').textContent=total+' 条';
   entries.replaceChildren(fragment);
-  if(!total)entries.textContent='没有匹配的事件，请换个关键词。';
+  if(!total){
+   const hint=document.createElement('p');hint.className='empty';
+   hint.textContent='没有匹配的事件，试试其他关键词或切换到全部。';
+   entries.append(hint);
+  }
   entries.scrollTop=0;
  }
+ function selectScope(key){
+  scope=key;
+  for(const b of scopes)b.setAttribute('aria-pressed',String(b.dataset.scope===key));
+ }
+ for(const b of scopes)b.onclick=()=>{selectScope(b.dataset.scope);list()};
  filter.oninput=list;onlyNotes.onchange=list;
- $('openTimeline').onclick=()=>{
+ let contextual=false;
+ function open(key,query=''){
+  // A contextual list should not leave the main search limited to one year.
+  if(contextual||key){
+   selectScope(key??'all');onlyNotes.checked=false;filter.value=query;
+  }
+  contextual=!!key;
+  filter.autofocus=!contextual;
   list();openDialog('catalog');
-  $('event'+(scene?chosenEvent(year):eventIdx))?.scrollIntoView({block:'center'});
- };
+  entries.scrollTop=0;
+  const active=entries.querySelector('[aria-current=true]');
+  if(contextual)(active??entries.querySelector('button'))?.focus({preventScroll:true});
+  active?.scrollIntoView({block:'center'});
+ }
+ $('openTimeline').onclick=()=>open();
+ $('yearStories').onclick=()=>open('stories','公元'+yearName(year));
+ $('count').onclick=()=>scene?open('stories',scene.story.name):open('history');
 }

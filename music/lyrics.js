@@ -59,13 +59,18 @@ const lyrics=(()=>{
  }
  // Each scheduled source carries its position in the built-in master. Repeats,
  // seeks, and third-party tracks can all have different positions at one year.
- function sync(parts,now,trial){
-  const part=toggle.checked&&parts.find(p=>now>=p.begin&&now<p.stop);
-  if(!part){clear();return}
+ function recordingPosition(parts,now){
+  const part=parts.find(p=>now>=p.begin&&now<p.stop);
+  if(!part)return null;
   let time=part.offset+(now-part.begin);
   if(part.loopEnd&&time>=part.loopEnd){
    time=part.loopStart+(time-part.loopStart)%(part.loopEnd-part.loopStart);
   }
+  return time;
+ }
+ function sync(parts,now,trial){
+  const time=toggle.checked?recordingPosition(parts,now):null;
+  if(time===null){clear();return}
   show(cues,time,trial);
  }
  function show(lines,time,trial=false){
@@ -95,5 +100,5 @@ const lyrics=(()=>{
  }
  const observer=new ResizeObserver(place);
  for(const id of ['field','maptools','legend'])observer.observe($(id));
- return {sync,show,clear};
+ return {sync,show,clear,recordingPosition};
 })();

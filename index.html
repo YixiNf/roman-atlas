@@ -69,7 +69,8 @@ h2{font-size:21px;line-height:1.4;letter-spacing:.8px;font-weight:800}
 .paging button{height:32px;width:29px;color:var(--ink)}
 .paging button:hover{color:var(--ruby)}
 .paging svg{width:16px}
-#count{min-width:44px;text-align:center;font-size:13px}
+#count{min-width:44px;width:auto;text-align:center;font-size:13px;color:var(--muted);text-decoration:underline dotted #bb9870;text-underline-offset:4px}
+#count:hover{color:var(--ruby);text-decoration-style:solid}
 #story.compact #storybody{display:none}
 #story.compact #fold svg{transform:rotate(180deg)}
 #compass{position:absolute;top:21px;right:22px;width:90px;color:#493926;opacity:.88;pointer-events:none;filter:drop-shadow(0 1px 1px #faf4dbab)}
@@ -137,6 +138,11 @@ h3{font-size:18px}
 #ticks span.end{transform:translateX(-90%)}
 #timelineDate,#hoverDate{position:absolute;left:clamp(35px,var(--ratio),100% - 35px);top:1px;background:var(--ruby);color:#fff9ed;padding:4px 10px;font:15px/1.25 var(--number);border-radius:4px;letter-spacing:.4px;pointer-events:none;white-space:nowrap;transform:translateX(-50%)}
 #timelineDate:after{content:"";position:absolute;top:100%;border:4px solid transparent;border-top-color:var(--ruby);left:50%;margin-left:-4px}
+#timelineDate{z-index:4}
+#yearStories{position:absolute;left:calc(100% + 6px);top:0;height:100%;padding:0 8px;pointer-events:auto;gap:4px;border-radius:4px;border:1px solid #bc9975;background:#f8eddb;color:#862e26;font:600 12px var(--serif)}
+#yearStories.before{right:calc(100% + 6px);left:auto}
+#yearStories svg{width:14px;height:14px}
+#yearStories:hover{background:#f0ddc3}
 #hoverDate{background:#594a3b;z-index:4;font-size:13px}
 #epochs{display:flex;gap:2px;height:30px}
 #epochs button{font:600 13px var(--serif);letter-spacing:1.6px;border-radius:2px;background:#e7decbd6;min-width:0;overflow:hidden;color:#695236;flex-basis:0}
@@ -151,10 +157,8 @@ dialog .row button,#layers .row button{height:30px;width:30px}
 article{padding:0 24px 23px;user-select:text}
 article p{margin-top:9px;color:#5f503f;line-height:1.85}
 article h3{margin-top:19px}
-#entries{padding:0 13px 12px}
 #entries button{padding:12px;width:100%;text-align:left;border-bottom:1px solid #d6c9b273;justify-content:flex-start;border-radius:2px}
-#entries button:hover,#entries .now{background:#efe3d4}
-#entries button span{font:16px var(--number);color:var(--ruby);min-width:85px}
+#entries button:hover,#entries [aria-current=true]{background:#efe3d4}
 #entries h3{padding:14px 12px 7px;color:#7a6141;font-size:16px}
 #jump{width:356px}
 .dateentry{padding:18px 24px 10px;gap:14px}
@@ -222,8 +226,9 @@ article h3{margin-top:19px}
 @media(max-width:1100px) and (min-height:556px) and (orientation:portrait){
  #atlas{display:flex;flex-direction:column;background:var(--paper);align-items:stretch}
  #story,#story.compact{order:0;position:relative;inset:auto;border:0;border-radius:0;width:100%;padding:10px 16px;box-shadow:none;border-bottom:1px solid var(--edge);flex-shrink:0}
- #story:after,#story .ornament,#story #fold{display:none}
- #storybody,#story.compact #storybody{display:grid;grid-template-columns:1fr auto;column-gap:4px}
+ #story:after,#story .ornament{display:none}
+ #storybody{display:grid;grid-template-columns:1fr auto;column-gap:4px}
+ #story #fold{height:26px;margin-block:-4px}
  #story .eventtop{grid-column:1;grid-row:3;justify-content:flex-start;gap:10px;margin:0;font-size:11px}
  #story #headline{grid-row:1;grid-column:1/3;font-size:18px}
  #story #copy{grid-column:1/3;grid-row:2;margin:4px 0;line-height:1.5;min-height:3em;font-size:13px}
@@ -233,6 +238,7 @@ article h3{margin-top:19px}
  #spot{font-size:0;gap:0;height:28px;width:28px}
  #spot svg{width:17px;height:17px}
  #field{order:1;position:relative;flex:1;max-height:111vw;min-height:0;margin:auto 0}
+ #atlas:has(#story.compact) #field{max-height:none}
  #legend{order:2;position:relative;inset:auto;max-width:none;min-height:38px;width:100%;padding:6px 12px;box-shadow:none;border:0;border-top:1px solid var(--edge);background:#f6f1e5;border-radius:0;justify-content:space-between;gap:3px 7px}
  #legend .note{margin-left:auto}
  #compass{width:48px;right:7px;top:7px}
@@ -249,6 +255,13 @@ article h3{margin-top:19px}
  .toolpair button:last-child{border-radius:0 5px 5px 0!important}
 }
 @media(max-width:360px){#epochs button{font-size:11px}#legend .note{font-size:10px}}
+@media(max-width:360px){
+ header{padding-inline:8px}
+ .emblem{width:34px;margin-right:5px}
+ h1{font-size:17px;letter-spacing:1px;white-space:nowrap}
+ .latin{font-size:8px;letter-spacing:1.3px}
+}
+@media(max-width:500px) and (max-height:555px){#yearStories{display:none}}
 /* The date and portrait share a fixed header so the map stays still on succession. */
 .dateblock{
  --diameter:96px;
@@ -356,6 +369,11 @@ article h3{margin-top:19px}
  .dateblock{--pair:51px}
  .split #portraits{grid-row:1/3}
  .split #rulerNames{grid-column:1/3;gap:8px;justify-content:space-between}
+}
+@media(max-width:1100px) and (min-height:556px) and (orientation:portrait){
+ #story.compact{width:100%;padding:6px 14px}
+ .compact .dateblock{margin:0;padding:0;border:0}
+ .compact.split #rulerNames{display:none}
 }
 @media(max-width:360px) and (max-height:609px){
  #rulerNames,.split #rulerNames{font-size:11px;gap:3px}
@@ -545,6 +563,18 @@ article h3{margin-top:19px}
 .bust.palaiologos-18{width:57.0954%;height:80.0000%;background-size:729.0698% 520.3320%;background-position:73.1978% 74.1362%}
 .bust.numerian{background-image:url(./numerian.webp)}
 .bust.numerian-0{width:64.4339%;height:77.7770%;background-size:140.7725% 106.5778%;background-position:50.0000% 62.1622%}#tuneButton{position:relative}
+.playOptions{display:flex;align-items:center;gap:6px}
+#slowRead{gap:4px;border:1px solid #ccb28e;border-radius:4px;padding:3px 7px;color:#754630;font-size:13px}
+#slowRead svg{width:15px;height:15px}
+#slowRead:hover{background:#eee1c9}
+#slowRead[aria-pressed=true]{background:var(--ruby);color:#fff9ed;border-color:var(--ruby)}
+#retryAudio{color:var(--ruby);font-size:12px;padding:3px 6px;border:1px solid #bc9975;border-radius:4px;background:#f8eddb}
+.playOptions:has(#retryAudio:not([hidden])) #start{font-size:0;gap:0;width:27px}
+@media(max-width:760px),(max-height:555px){
+ #slowRead{font-size:12px;padding:3px 5px}
+ .playOptions:has(#retryAudio:not([hidden])) #slowRead i{display:none}
+}
+@media(max-width:355px){.playOptions:has(#retryAudio[hidden]) #start i{display:none}}
 #tuneButton.enabled{color:var(--ruby)}
 #tuneButton.enabled:after{content:'';position:absolute;right:1px;top:5px;background:var(--ruby);width:5px;height:5px;border-radius:100%}
 #tune{width:465px;max-height:92dvh}
@@ -683,7 +713,7 @@ article h3{margin-top:19px}
 }
 @media(max-width:760px) and (min-height:556px) and (max-height:765px) and (orientation:portrait){
  #lyrics{left:6px;right:120px;padding:5px}
- #field:has(#lyrics:not([hidden])) #scale{top:9px;bottom:auto}
+ #field:has(#lyrics:not([hidden])) #scale{top:52px;bottom:auto}
  #lyrics span{font-size:15px}
  #lyrics strong{font-size:14px}
 }
@@ -722,39 +752,70 @@ article h3{margin-top:19px}
  .eventBubble{animation:noteIn .22s ease-out}
  @keyframes noteIn{from{opacity:0}}
 }
-#catalog{width:510px;height:min(690px,85dvh);overflow:hidden}
+#catalog{width:548px;max-height:min(720px,85dvh);margin-block:max(7.5dvh,50dvh - 360px) auto;overflow:hidden}
 #catalog[open]{display:flex;flex-direction:column}
-.catalogHead{background:var(--paper);border-bottom:1px solid var(--edge)}
-#catalog .row{border:none;padding:14px 21px 10px}
+.catalogHead{--gutter:21px;background:var(--paper);border-bottom:1px solid var(--edge)}
+#catalog .row{border:none;padding:14px var(--gutter) 10px}
 #totalEvents{color:var(--muted);font:14px var(--number);margin-left:4px}
-.catalogFilter{display:flex;align-items:center;gap:16px;padding:0 21px 13px;color:#65513d}
-.catalogFilter input[type=search]{min-width:0;flex:1;padding:8px 10px;background:#fffdf9;border:1px solid var(--edge);border-radius:4px;appearance:none}
-.catalogFilter label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px}
+#eventSearch,#shareURL{min-width:0;padding:9px 11px;background:#fffdf9;border:1px solid var(--edge);border-radius:5px;appearance:none}
+#eventSearch{width:calc(100% - 2 * var(--gutter));margin:0 var(--gutter)}
+.catalogFilter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px var(--gutter);color:#65513d}
+#eventScope{display:flex;gap:3px;background:#ede5d6;border-radius:5px;padding:3px}
+#eventScope button{padding:5px 17px;border-radius:3px;font-size:13px}
+#eventScope [aria-pressed=true]{background:#87372e;color:#fff8e8;box-shadow:0 1px 2px #67361e40}
+.catalogFilter label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;white-space:nowrap}
 .catalogFilter input[type=checkbox]{accent-color:var(--ruby);margin:0;width:15px;height:15px}
-#entries{overflow-y:auto;overscroll-behavior:contain;padding-top:5px}
-#entries button{white-space:normal;gap:5px}
-#entries button span{min-width:78px;flex-shrink:0}
-#entries small{margin-left:auto;color:#806444;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#entries{overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 14px;scroll-padding-block:24px}
+#entries .empty{text-align:center;padding:32px 12px;color:var(--muted)}
+#entries button{display:grid;grid-template-columns:80px 1fr auto;white-space:normal;gap:3px 10px}
+#entries time{color:var(--ruby);font:16px/1.35 var(--number)}
+#entries span{font:600 15px/1.5 var(--serif)}
+#entries small{display:block;font:12px/1.5 var(--number);color:var(--muted);margin-top:2px}
+#entries span small{color:var(--ruby)}
+#entries .catalogPlace{max-width:112px;color:#806444;display:inline-flex;align-items:center;gap:3px;text-align:left;margin:0}
 #entries small svg{width:13px;height:13px}
+#entries [aria-current=true]{box-shadow:inset 3px 0 var(--ruby)}
+#copyLink{font-size:12px;gap:4px;color:var(--muted)}
+#copyLink:hover{color:var(--ruby)}
+#copyLink svg{width:16px;height:16px}
+#mapNotice{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#5d382b;color:var(--paper);padding:8px 15px;border-radius:5px;pointer-events:none;z-index:5;box-shadow:var(--shadow);white-space:nowrap}
+#mapNotice:empty{display:none}
+#shareDialog label{display:block;padding:17px 22px 24px;color:var(--muted)}
+#shareURL{display:block;margin-top:8px;width:100%;font-size:16px;color:var(--ink)}
+@media(max-width:1100px),(max-height:780px){
+ #copyLink{font-size:0;gap:0;width:25px;height:27px}
+}
 @media(max-width:760px),(max-height:555px){
  .eventBubble{padding:6px 9px;gap:2px;max-width:min(205px,calc(100% - 22px))}
  .eventBubble strong{font-size:13px}
  .eventBubble span{font-size:12px;gap:6px}
  .eventBubble time{padding-left:6px}
  .eventBubble b{font-size:11px}
+ .inEpisode .eventBubble{max-width:min(245px,calc(100% - 22px))}
+ .inEpisode .eventBubble time{white-space:nowrap}
+ .inEpisode .eventBubble b{letter-spacing:0;text-wrap:balance}
  .eventBubble.brief{padding:4px 6px}
  .eventBubble.brief span{gap:4px}
  .eventBubble.brief svg{display:none}
 }
 @media(max-width:500px){
- #catalog .row{padding:10px 14px 7px}
- .catalogFilter{padding:0 14px 10px;gap:10px}
- .catalogFilter input[type=search]{font-size:16px}
- #entries button{display:grid;grid-template-columns:70px 1fr;padding:10px 5px;row-gap:2px}
- #entries button span{font-size:14px;min-width:0}
- #entries small{margin-left:0;grid-column:2}
+ .catalogHead{--gutter:13px}
+ #catalog .row{padding-block:10px 7px}
+ #eventScope button{padding:6px 12px}
+ #eventSearch{font-size:16px}
+ #entries button{grid-template-columns:73px 1fr;padding:11px 7px;gap:3px 6px}
+ #entries time{font-size:14px;align-self:start}
+ #entries .catalogPlace{grid-column:2;max-width:none}
+ #entries span{font-size:14px}
 }
+@media(max-width:360px){#eventScope button{padding:5px 9px}.catalogFilter label{font-size:12px}}
 @media(max-height:680px) and (min-height:556px) and (orientation:portrait){
+ :root{--head:48px;--foot:130px}
+ #axis{height:60px}
+ #track{top:28px}
+ #ticks{top:34px}
+ #epochs{height:22px}
+ #controls{padding-bottom:3px}
  #story{padding:5px 12px}
  .dateblock{--diameter:54px;--pair:44px;grid-template-rows:16px 28px 18px;padding-bottom:4px;margin-bottom:4px}
  #year,.split #year{font-size:26px}
@@ -855,6 +916,7 @@ article h3{margin-top:19px}
 #episodeName{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font:700 19px/1.5 var(--serif);letter-spacing:1px;color:var(--ruby)}
 #episodeName:hover{text-decoration:underline;text-underline-offset:4px}
 #episodeDate{flex:none;font:16px/1.5 var(--number);padding-left:16px;border-left:1px solid var(--edge)}
+@media(min-width:761px) and (min-height:556px){#episodeDate:before{content:"时间　"}}
 #episodeClock{margin-left:auto;color:var(--muted);font:15px var(--number);font-variant-numeric:tabular-nums}
 #skipEpisode{font-size:13px;color:#734b31;gap:3px;padding:4px}
 #skipEpisode:hover{color:var(--ruby);background:#dac6a544}
@@ -866,18 +928,27 @@ article h3{margin-top:19px}
 #episodeMarks i{position:absolute;top:2px;transform:translate(-50%,-50%) rotate(45deg);width:9px;height:9px;background:#ad8953;border:1px solid var(--paper)}
 #episodeMarks i.passed{background:var(--ruby)}
 #episodeMarks:after{content:"";position:absolute;top:2px;left:var(--played);transform:translate(-50%,-50%);height:13px;width:13px;border-radius:50%;background:var(--ruby);border:2px solid var(--paper);box-shadow:0 0 0 1px #862820,0 1px 3px #40190a70}
-#episodeScrub{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-#episodeAxis:focus-within{outline:1px dotted var(--ruby)}
+#episodeScrub{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;touch-action:none}
+#episodeAxis:has(:focus-visible){outline:1px dotted var(--ruby)}
+#episodePreview{position:absolute;bottom:calc(100% + 4px);transform:translateX(-50%);width:max-content;max-width:min(295px,100%);z-index:3;pointer-events:none;padding:8px 13px;border-radius:5px;border:1px solid #dfc59b;background:#493226;color:var(--paper);box-shadow:var(--shadow);text-align:center;text-wrap:balance}
+#episodePreview time{display:block;color:#f5d59e;font:13px/1.5 var(--number);font-variant-numeric:tabular-nums}
+#episodePreview strong{font:600 15px/1.6 var(--serif)}
 #acts{display:flex;gap:3px}
 #acts button{min-width:0;flex:1 0 0;overflow:hidden;height:30px;background:#e9dfcd;color:#6e5139;font:600 13px var(--serif);letter-spacing:1px;border-radius:2px}
 #acts button:hover{background:#deccb0}
 #acts button[aria-current=true]{color:#81271f;background:#e7cfc3;box-shadow:inset 0 -2px #a74436}
 @media(min-width:1100px){#acts button{flex-grow:var(--span);min-width:max-content;padding:0 5px}}
 @media(max-width:1130px){.duration{display:none}}
+.inEpisode #eventYear{display:flex;flex-wrap:wrap;column-gap:5px}
+.inEpisode #eventYear span{border-left:1px solid var(--edge);padding-left:5px}
+.inEpisode #eventSource{flex:none}
 @media(max-width:1100px) and (min-height:556px) and (orientation:portrait){
- .inEpisode #eventYear{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
  .inEpisode #story .eventtop{min-width:0;gap:5px}
- .inEpisode #eventSource{flex:none}
+}
+@media(max-width:370px) and (min-height:556px) and (orientation:portrait){
+ #story .eventfoot{gap:2px}
+ #story #eventSource{font-size:0;gap:0;width:22px;height:27px;justify-content:center}
+ #eventSource svg{width:15px;height:15px}
 }
 @media(max-width:940px),(max-height:555px){
  .episodeMeta{gap:9px}#episodeName{font-size:16px;letter-spacing:0}#episodeDate{padding-left:8px;font-size:14px}
@@ -984,10 +1055,12 @@ article h3{margin-top:19px}
      <p id="copy"></p>
      <div class="eventfoot">
       <button id="spot" title="定位这一事件"><i data-icon="pin"></i>事件地点</button>
-      <div class="paging"><button id="prev" title="上一事件" aria-label="上一事件"><i data-icon="left"></i></button><span id="count"></span><button id="next" title="下一事件" aria-label="下一事件"><i data-icon="right"></i></button></div>
+      <button id="copyLink" aria-label="复制地图链接" title="复制地图链接"><i data-icon="link"></i>复制链接</button>
+      <div class="paging"><button id="prev" title="上一事件" aria-label="上一事件"><i data-icon="left"></i></button><button id="count" aria-haspopup="dialog"></button><button id="next" title="下一事件" aria-label="下一事件"><i data-icon="right"></i></button></div>
      </div>
     </div>
   </aside>
+  <div id="mapNotice" role="status"></div>
   <div id="legend"></div>
   <div id="overture" hidden aria-hidden="true">
    <div class="titleSeal"><svg viewBox="0 0 64 60"><use href="#branch"/><use href="#branch" transform="translate(64,0) scale(-1,1)"/></svg><b></b></div>
@@ -1014,7 +1087,11 @@ article h3{margin-top:19px}
     <button id="forward" title="前进一年" aria-label="前进一年"><i data-icon="forward"></i></button>
     <div class="speed"><select id="speed" aria-label="播放速度" title="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select><i data-icon="down"></i></div>
    </div>
-   <button id="start"><i data-icon="restart"></i>从建城播放</button>
+   <div class="playOptions">
+    <button id="slowRead" aria-pressed="false" title="慢读，自动放慢事件密集的段落"><i data-icon="book"></i>慢读</button>
+    <button id="start" title="从建城播放" aria-label="从建城播放"><i data-icon="restart"></i>从建城播放</button>
+    <button id="retryAudio" hidden title="配乐未载入，点击重试">重试配乐</button>
+   </div>
   </div>
   <div id="episodeTime" hidden>
    <div class="episodeMeta">
@@ -1024,6 +1101,7 @@ article h3{margin-top:19px}
    </div>
    <div id="episodeAxis">
     <div id="episodeRail"><div></div></div><div id="episodeMarks"></div>
+    <div id="episodePreview" hidden aria-hidden="true"><time></time><strong></strong></div>
     <input type="range" aria-label="局势进度" id="episodeScrub" min="0" step="any">
    </div>
    <div id="acts" role="group" aria-label="局势篇章"></div>
@@ -1032,7 +1110,7 @@ article h3{margin-top:19px}
    <div id="axis">
     <div id="ticks"></div>
     <div id="track"><div id="elapsed"></div><div id="stops"></div><div id="knob"></div></div>
-    <div id="timelineDate"></div>
+    <div id="timelineDate"><span id="timelineYear"></span><button id="yearStories" aria-haspopup="dialog" hidden><i data-icon="flag"></i><span></span></button></div>
     <input type="range" id="scrub" aria-label="历史年份" min="0" max="2205" step="any" value="0">
     <div id="hoverDate" hidden></div>
    </div>
@@ -1083,7 +1161,7 @@ article h3{margin-top:19px}
  <div class="row"><h2 id="storiesHeading">局势</h2><button data-close aria-label="关闭局势目录"><i data-icon="x"></i></button></div>
  <label class="autoScenes"><input type="checkbox" id="autoEpisodes" checked>沿罗马主线自动进入局势</label>
  <div id="episodeList"></div>
- <div id="episodeHint">点播会切至罗马主线，片尾自动暂停。选择时间轴下的篇章可以跳转，1× 播放时配乐和事件最合拍。</div>
+ <div id="episodeHint">点菱形跳到事件，点「返回通史」回到当前年份。开启「慢读」可多留些阅读时间。关闭慢读、用 1× 播放时，配乐与事件最合拍。</div>
 </dialog>
 <dialog id="rulers" aria-labelledby="rulerTitle">
  <div class="row"><h2 id="rulerTitle"></h2><button data-close aria-label="关闭人物详情"><i data-icon="x"></i></button></div>
@@ -1100,13 +1178,22 @@ article h3{margin-top:19px}
 </dialog>
 <dialog id="catalog" aria-labelledby="indexTitle">
  <div class="catalogHead">
-  <div class="row"><h2 id="indexTitle">大事年表 <small id="totalEvents"></small></h2><button data-close aria-label="关闭年表"><i data-icon="x"></i></button></div>
+  <div class="row"><h2 id="indexTitle">大事年表 <small id="totalEvents" aria-live="polite"></small></h2><button data-close aria-label="关闭年表"><i data-icon="x"></i></button></div>
+  <input id="eventSearch" type="search" placeholder="搜索年份、人物、地点或局势篇名" aria-label="搜索年份、人物、地点或局势篇名" autofocus>
   <div class="catalogFilter">
-   <input id="eventSearch" type="search" placeholder="搜索年份、地区或事件" aria-label="搜索年份、地区或事件">
+   <div id="eventScope" role="group" aria-label="事件范围">
+    <button data-scope="all" aria-pressed="true">全部</button>
+    <button data-scope="history" aria-pressed="false">通史</button>
+    <button data-scope="stories" aria-pressed="false">局势</button>
+   </div>
    <label><input type="checkbox" id="onlyNotes">仅看气泡</label>
   </div>
  </div>
  <div id="entries"></div>
+</dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+ <div class="row"><h2 id="shareTitle">复制地图链接</h2><button data-close aria-label="关闭链接"><i data-icon="x"></i></button></div>
+ <label>请手动复制下方链接<input id="shareURL" readonly></label>
 </dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
  <div class="row"><h2 id="aboutTitle">图说与来源</h2><button data-close aria-label="关闭图说"><i data-icon="x"></i></button></div>
@@ -1116,8 +1203,9 @@ article h3{margin-top:19px}
  <p>切到「西北欧」，点菱形查看族群的经历和出处。浅色晕染标出大致活动范围，虚线箭头示意迁徙或越境方向。小方块标出地方辖区、殖民地或政权驻地。放大地图可见更多名称。</p>
  <p>红色和紫色标出罗马与东罗马。点周边势力的色块可暂停并查看名称与该幅疆域图的年代。在「图层」中关闭「周边势力」可单看罗马。</p>
  <p>点击「从建城播放」，从公元前 753 年启程。拖动时间轴，点菱形看大事，或点年份直接跳转。空格播放或暂停，左右方向键逐年移动，按住 Shift 可一次移动十年。</p>
+ <p>来不及读完时，点「慢读」。遇到连续事件，地图会根据文字量放慢，较早的气泡收起正文。歌曲和双语歌词保持原速，想停下来细看可以直接点气泡。</p>
  <p>每个气泡从事发当年开始显示，随时间轴独立淡出。同屏气泡越多，停留越短。暂停可留住当前气泡，点击气泡可回到事发当年，查看详情和出处。</p>
- <p>在「大事年表」中搜索地名或年份，勾选「仅看气泡」可筛选地区事件。你也可以在「图层」中关闭气泡。</p>
+ <p>「大事年表」可一起搜索通史和局势，试试「卢比孔河」或「1453 年 5 月 29 日」。点结果可停在对应事件。点事件卡片上的页码打开目录，点链接图标分享这一幕。在「图层」中可关闭气泡。</p>
  <p>拖动地图平移，滚轮或双指缩放。点右下角的定位键恢复自动跟随。在「图层」中可叠加 117 年的疆域作对比。</p>
  <h3>历代统治者</h3>
  <p>点击人物查看史料。剪影由 ImageGen 绘制，通常展示年末主要在位者。分治时左西右东，四帝共治时展示两位正帝。王冠、元老院和空座分别表示王政、共和与帝位空缺。</p>
@@ -1132,7 +1220,8 @@ article h3{margin-top:19px}
  <p>疆域取自 Bennett 等人与 Seshat 的 <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a>，经投影、简化和海岸校正，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。</p>
  <p>底图由 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 地形和水系数据绘制。古城坐标来自 <a href="https://pleiades.stoa.org/">Pleiades contributors</a>，地名译为中文，采用 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> 许可。</p>
  <h3>局势与配乐</h3>
- <p>仅在罗马主线播放时自动进入局势。选择「局势」可单独播放或关闭自动进入。拖动局势进度可暂停细读，切换地区视野即可回到通史。地图按原有年份分期着色，精确到季、月、日的事件另在局势中标明。地点与镜头移动只作示意。</p>
+ <p>仅在罗马主线播放时自动进入局势。暂停后，点时间轴年份旁的「局势」可查看当年各幕。点顶部的「局势」可单独播放或关闭自动进入。</p>
+ <p>悬停或拖动局势进度条可预览事件，点菱形直接定位。左右方向键逐幕移动，Home 和 End 跳到本篇首尾事件。地图按年份分期着色，局势另标季、月或日。</p>
  <p>主线配乐选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。前十篇局势选用他的作品，终篇选用《欧陆风云 V · 凤凰的命运》原声中 KOP-Kören 演唱的圣咏。配乐按原速播放，慢速时循环。人声段落附原文与简中译词。</p>
  <div id="trackSources"></div>
  </article>
@@ -1159,6 +1248,7 @@ const icons={
  x:'<path d="M5 5l14 14M19 5L5 19"/>',
  plus:'<path d="M4 12h16M12 4v16"/>',minus:'<path d="M4 12h16"/>',
  pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
+ link:'<path d="m10 14 4-4M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3m-4-8 3-3a4.25 4.25 0 1 1 6 6l-3 3"/>',
  external:'<path d="M13 4h7v7M10 14L20 4M10 6H4v14h14v-6"/>',
  edit:'<path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4"/>',
  play:'<path fill="currentColor" stroke="none" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1z"/>',
@@ -1186,6 +1276,41 @@ const toTime=y=>y<0?y+753:y+752;
 const toYear=t=>t<753?Math.floor(t)-753:Math.floor(t)-752;
 // At 1×, advance half a second on the original score timeline per real second.
 const timelineRate=()=>Number($('speed').value)*.5;
+let reading=false,watchingTransition=false;
+// Lengthen short gaps without changing the historical dates or song cues.
+// Each row maps between the original playhead and the reading clock. Using
+// the inverse on playback keeps the same place when the reader switches.
+function readingClock(entries,times,duration,unit=1){
+ const spans=[];
+ for(const [i,entry] of entries.entries()){
+  const at=times[i],prior=spans.at(-1);
+  if(at>=duration)break;
+  if(prior&&prior.at===at){
+   prior.budget+=unit*(2+(entry[7]||entry[1]).length/5);
+   continue;
+  }
+  const words=entry[1].length+entry[2].length;
+  const intro=i===0&&unit===1?2:0;
+  spans.push({at,budget:unit*(clamp(2+words/6,8,12)+intro)});
+ }
+ let total=0;
+ for(const [i,span] of spans.entries()){
+  const gap=(spans[i+1]?.at??duration)-span.at;
+  const length=Math.max(gap,span.budget);
+  span.start=total;span.ratio=length/gap;total+=length;
+ }
+ function forward(at){
+  if(at>=duration)return total;
+  const span=spans.findLast(s=>s.at<=at);
+  return span?span.start+(at-span.at)*span.ratio:at;
+ }
+ function inverse(time){
+  if(time>=total)return duration;
+  const span=spans.findLast(s=>s.start<=time);
+  return span?span.at+(time-span.start)/span.ratio:time;
+ }
+ return {forward,inverse,total};
+}
 const yearName=y=>(y<0?'前 ':'')+Math.abs(y)+' 年';
 const rangeName=(a,b)=>a===b?yearName(a):yearName(a).replace(' 年','')+' – '+yearName(b);
 const palette={
@@ -1255,7 +1380,9 @@ function automatic(){
  const side=overlay?Math.min(W*(small() ? .44 : .27),$('story').offsetWidth+22):0;
  const scale=Math.min((W-side*.88-(small()?12:40))/w,(H-(small()?30:18))/h);
  const s=scale;
- return constrain({x:x-side*.42/s,y,s});
+ // Keep the focal point below the row of view buttons on short phones.
+ const inset=portrait()?clamp((250-H)*.28,0,18):0;
+ return constrain({x:x-side*.42/s,y:y-inset/s,s});
 }
 function constrain(v){
  const s=clamp(v.s,Math.max(W/11600,H/6800),3.6),dx=Math.max(0,5800-W/(2*s)),dy=Math.max(0,3400-H/(2*s));
@@ -1332,8 +1459,9 @@ function cityVisible(i){
 function labelLeader(x,y,tx,ty,w,h,color){
  labels.save();labels.beginPath();labels.moveTo(x,y);
  labels.lineTo(clamp(x,tx-w/2+3,tx+w/2-3),clamp(y,ty-h/2+3,ty+h/2-3));
- labels.lineWidth=2.6;labels.strokeStyle='#fff5df';labels.stroke();
- labels.lineWidth=1;labels.strokeStyle=color;labels.stroke();labels.restore();
+ labels.globalCompositeOperation='destination-over';
+ labels.lineWidth=1;labels.strokeStyle=color;labels.stroke();
+ labels.lineWidth=2.6;labels.strokeStyle='#fff5df';labels.stroke();labels.restore();
 }
 function labelsInView(){
  clear(labels);
@@ -1356,6 +1484,13 @@ function labelsInView(){
   labels.strokeStyle=halo;labels.lineWidth=weight;labels.strokeText(name,0,0);labels.fillStyle=ink;labels.fillText(name,0,0);labels.restore();
  };
  const s=view.s,fs=small()?12:W>=1320?14:13;
+ // On narrow maps a single town can use up the entire space available
+ // for a successor state or a court without a recorded border.
+ const compactEast=small()&&chosenView==='rome'&&mapYear()>=1204;
+ if(compactEast){
+  peoples.names(can,reserve);
+  neighbours.names(can,reserve,text,'successors');
+ }
  const center=centerIndex(),order=[center,0,1,2,3,4,7,5,8,9,6,11,29,10,13,14,16,20,12,18,15,17,19,21,22,23,24,25,26,27];
  const shown=new Set();
  hitCities=[];
@@ -1396,8 +1531,8 @@ function labelsInView(){
   }
   hitCities.push({i,x,y,tx,ty,w,h});
  }
- peoples.names(can,reserve);
- neighbours.names(can,reserve,text);
+ if(!compactEast)peoples.names(can,reserve);
+ neighbours.names(can,reserve,text,compactEast?'others':'all');
  if($('labels').checked)for(const [name,px,py,angle,kind] of regions){
   if(kind===1&&s<.44||kind===4&&s<.32||kind===5&&s<.56||kind===2&&s<.124||kind===3&&s<.14)continue;
   const [x,y]=point(px,py);
@@ -1457,6 +1592,7 @@ function setFollow(on,key=on?'rome':''){
  chosenView=key;
  for(const btn of $('views').children)btn.setAttribute('aria-pressed',btn.dataset.view===key);
  $('follow').checked=on;$('recenter').setAttribute('aria-pressed',on);
+ showYearStories();
 }
 function manual(v,animate=false){setFollow(false);moveTo(constrain(v),animate)}
 function zoom(f,x=W/2,y=H/2,animate=false){
@@ -1608,15 +1744,17 @@ const neighbours=(()=>{
   if(inRome(x,y))return;
   return current.find(r=>contains(r,x,y));
  }
- function names(can,reserve,text){
-  named.length=0;
+ function names(can,reserve,text,group){
+  if(group!=='others')named.length=0;
   if(!enabled()||!$('labels').checked)return;
   const used=new Set();
   const regional=(!chosenView||chosenView==='rome')&&mapYear()>=1056;
   const minArea=chosenView==='west'?175:regional?(small()?175:500):small()?430:1000;
   for(let i=current.length-1;i>=0;i--){
    const r=current[i],name=nameOf(r),area=r[3]*view.s**2;
-   if(used.has(name)||area<minArea)continue;
+   const priority=regional&&successor(r);
+   if(group!=='all'&&priority!==(group==='successors'))continue;
+   if(used.has(name)||area<(priority?45:minArea))continue;
    const size=small()?11:area>22000?16:area>6500?14:12;
    labels.font='bold '+size+'px "Songti SC","Noto Serif CJK SC",serif';
    const w=labels.measureText(name).width+10,h=size+8;
@@ -1633,11 +1771,11 @@ const neighbours=(()=>{
    let slot=anchors.find(p=>fits(p)&&!inRome(...p)&&contains(r,...p));
    // A small surviving territory may have only enough room for its city.
    // Keep the name nearby with a short leader, never under another label.
-   if(!slot&&regional&&successor(r)){
+   if(!slot&&priority){
     const dx=w/2+12;
-    for(const [x,y] of anchors.slice(0,2)){
-     if(!can(x-2,y-2,4,4)||inRome(x,y)||!contains(r,x,y))continue;
-     const offsets=[[-dx,0],[dx,0],[0,h],[0,-h],[-dx,h],[dx,h],[-dx,-h],[dx,-h],[0,2*h]];
+    const offsets=[[-dx,0],[dx,0],[0,h],[0,-h],[-dx,h],[dx,h],[-dx,-h],[dx,-h],[0,2*h],[0,-2*h]];
+    for(const [x,y] of anchors){
+     if(x<5||x>W-5||y<5||y>H-5||inRome(x,y)||!contains(r,x,y))continue;
      slot=offsets.map(([a,b])=>[x+a,y+b]).find(fits);
      if(!slot)continue;
      labelLeader(x,y,...slot,w,h,line);
@@ -1788,6 +1926,11 @@ const peoples=(()=>{
    for(const offset of [w*.36,dx]){
     slots.push([offset,-dy],[-offset,-dy],[offset,dy],[-offset,dy]);
    }
+   // Close courts may share a single event marker. Try the narrow space
+   // between that marker and its card before dropping the second name.
+   if(!radius)for(const a of [dx,-dx,dx+9,-dx-9]){
+    slots.push([a,-h/2],[a,h/2],[a,-h],[a,h],[a,-dy-h],[a,dy+h]);
+   }
    slots.push([0,-dy-h],[0,dy+h],[-w*.36,-dy-h],[w*.36,-dy-h]);
    const slot=$('labels').checked&&view.s>=zoom&&slots.find(([a,b])=>
     can(x+a-w/2,y+b-h/2,w,h)&&!pins.some(p=>p!==pin&&Math.abs(p.x-x-a)<w/2+5&&Math.abs(p.y-y-b)<h/2+5));
@@ -1823,7 +1966,7 @@ const peoples=(()=>{
    color:group.color,relation:group.note,url:group.url,detail:group.radius?'查看族群史料':'查看地方史料'};
  }
  return {update,shade,draw,names,hit,select,
-  locations:()=>pins.map(p=>[p.x,p.y]),
+  locations:()=>pins.map(p=>[p.x,p.y,p.group.radius?10:20]),
   visible:()=>enabled()&&groups.length,
   hasRoutes:()=>enabled()&&routes.length,
   moving:()=>enabled()&&!reduceMotion&&routes.some(r=>year<r.arrival)};
@@ -1975,13 +2118,18 @@ const lyrics=(()=>{
  }
  // Each scheduled source carries its position in the built-in master. Repeats,
  // seeks, and third-party tracks can all have different positions at one year.
- function sync(parts,now,trial){
-  const part=toggle.checked&&parts.find(p=>now>=p.begin&&now<p.stop);
-  if(!part){clear();return}
+ function recordingPosition(parts,now){
+  const part=parts.find(p=>now>=p.begin&&now<p.stop);
+  if(!part)return null;
   let time=part.offset+(now-part.begin);
   if(part.loopEnd&&time>=part.loopEnd){
    time=part.loopStart+(time-part.loopStart)%(part.loopEnd-part.loopStart);
   }
+  return time;
+ }
+ function sync(parts,now,trial){
+  const time=toggle.checked?recordingPosition(parts,now):null;
+  if(time===null){clear();return}
   show(cues,time,trial);
  }
  function show(lines,time,trial=false){
@@ -2011,7 +2159,7 @@ const lyrics=(()=>{
  }
  const observer=new ResizeObserver(place);
  for(const id of ['field','maptools','legend'])observer.observe($(id));
- return {sync,show,clear};
+ return {sync,show,clear,recordingPosition};
 })();
 
 // Keep the original score's time scale for the recording and event cues.
@@ -2031,14 +2179,17 @@ const soundtrack=(()=>{
   return s.point+(sec-s.seconds)*s.rate;
  }
  const pivot=seconds(toTime(627)),end=seconds(toTime(1453));
+ const pace=readingClock(events,events.map(([y])=>seconds(toTime(y))),end,.5);
+ const clockAt=point=>reading?pace.forward(seconds(point)):seconds(point);
+ const positionAt=time=>pointAt(reading?pace.inverse(time):time);
  const tune=$('tune'),levels=$('mixVol'),preview=$('audition'),apply=$('applyMusic');
  const trackNames=[$('track0').textContent,$('track1').textContent];
  const credit=$('songCredit').textContent,resumeText=apply.textContent;
  const help=$('musicHelp').textContent;
  const clips=[null,null],custom=[false,false];
- let context,volume,session,anim,score,enabled=false,loading=0;
+ let context,volume,session,anim,score,enabled=false,loading=0,scoreFailed=false;
  const blend=2.2,quick=.09,startDelay=.04;
- let outgoing=null;
+ let outgoing=null,pausedScore=null;
  function error(message=''){
   $('musicError').textContent=message;
   $('musicError').hidden=!message;
@@ -2053,13 +2204,12 @@ const soundtrack=(()=>{
  }
  // The web edition loads the two voices as one file only on user interaction.
  // Keep the single-file offline edition independent of fetch and local CORS.
- async function readRecording(file='sons-of-mars.mp3'){
+ async function readRecording(file='sons-of-mars.mp3',controller=new AbortController()){
   if(atlasScore&&file==='sons-of-mars.mp3'){
    const raw=atob(atlasScore),bytes=new Uint8Array(raw.length);
    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    return bytes.buffer;
   }
-  const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),30000);
   try{
    const response=await fetch('./'+file,{signal:controller.signal});
@@ -2069,20 +2219,26 @@ const soundtrack=(()=>{
    clearTimeout(timer);
   }
  }
+ function updateRetry(){
+  $('retryAudio').hidden=!enabled||!(scene?scene.audioError:scoreFailed);
+ }
  async function loadScore(){
   if(score||loading)return;
+  scoreFailed=false;updateRetry();
   loading++;refreshButtons();error();
   try{
    score=await context.decodeAudioData(await readRecording());
    clips.fill(score);
   }catch(e){
-   if(!scene){endSession();updateEnabled(false)}
+   // A failed main score must not mute the separately hosted episodes.
+   scoreFailed=true;
+   if(!scene)endSession(false,blend);
    error(atlasScore?'浏览器无法解码内置音频，请用新版浏览器打开。':'配乐未能载入，地图仍可播放。请重新打开配乐面板重试。');
    console.error(e);
   }finally{
-   loading--;refreshButtons();
+   loading--;refreshButtons();updateRetry();
   }
-  if(playing&&enabled&&!scene)transport(true);
+  if(score&&playing&&enabled&&!scene)transport(true);
  }
  // Approximate equal-power crossfades with short, cancellable ramps. An
  // interrupted fade starts at the gain actually heard, even on rapid skips.
@@ -2136,7 +2292,7 @@ const soundtrack=(()=>{
   gain.cancelScheduledValues(now);gain.setValueAtTime(level,now);
   gain.linearRampToValueAtTime(1,now+.5);
   if(next){
-   const left=(scene.story.duration-scene.elapsed)/Number($('speed').value);
+   const left=situations.remaining()/Number($('speed').value);
    prepareReturn(left,session.voices[0].buffer.duration-scene.audioPosition);
    retire(next,session.next?Math.min(left,blend):.5);
   }
@@ -2165,12 +2321,15 @@ const soundtrack=(()=>{
  }
  // One audio clock controls both the map and the two vocal entries.
  // Map speed changes shorten the excerpts, never the playback speed of the recordings.
- function perform(from,rate,trial){
+ function perform(from,rate,trial,carry=null){
   const bus=context.createGain();bus.connect(volume);
   const voices=[],start=context.currentTime+startDelay;
-  const toPivot=(pivot-from)/rate,total=trial?12:(end-from)/rate;
+  const paced=reading&&!trial;
+  const toPivot=((paced?pace.forward(pivot):pivot)-from)/rate;
+  const total=trial?12:((paced?pace.total:end)-from)/rate;
   const at=start+toPivot,finish=start+total;
-  const track={bus,voices,start,from,rate,trial,parts:[]};
+  if(custom.some(Boolean)||carry!==null&&(toPivot>0)!==(carry<pivot))carry=null;
+  const track={bus,voices,start,from,rate,trial,parts:[],paced,continued:carry!==null};
   function voice(i,begin,stop,offset,fadeIn,fadeOut,loopStart,loopEnd){
    if(stop<=begin)return;
    const src=context.createBufferSource(),gain=context.createGain();
@@ -2194,7 +2353,7 @@ const soundtrack=(()=>{
    if(src.buffer===score)track.parts.push({begin,stop,offset,loopStart,loopEnd});
    voices.push(src);
   }
-  if(!custom[0]&&!custom[1]){
+  if(!paced&&carry===null&&!custom[0]&&!custom[1]){
    // Repeat only the current era's section when the map outlasts the recording.
    function passage(begin,stop,offset,fadeOut){
     const first=Math.max(start,begin),last=Math.min(stop,finish);
@@ -2211,12 +2370,14 @@ const soundtrack=(()=>{
   }
   const latinEnd=custom[0]?Number($('cue0').value):pivot-.4;
   if(toPivot>0){
-   voice(0,start,at,latinEnd-toPivot,trial?.15:.25,1.4,0,latinEnd);
+   const offset=carry??(paced&&!custom[0]&&!watchingTransition?from/rate:latinEnd-toPivot);
+   voice(0,start,at,offset,carry!==null?.025:trial?.15:.25,1.4,0,latinEnd);
   }
   const greekEntry=custom[1]?Number($('cue1').value):pivot;
   const overlap=Math.min(1.4,custom[1]?greekEntry:.4,Math.max(0,toPivot));
   const greekStart=Math.max(start,at-overlap);
-  voice(1,greekStart,finish,greekStart-at,Math.max(overlap,.35),trial?.48:Math.min(4,2.6/rate),greekEntry,clips[1].duration);
+  const keepGreek=carry!==null&&toPivot<=0;
+  voice(1,greekStart,finish,keepGreek?carry-greekEntry:greekStart-at,keepGreek?.025:Math.max(overlap,.35),trial?.48:Math.min(4,2.6/rate),greekEntry,clips[1].duration);
   return track;
  }
  function stopPreview(){
@@ -2246,44 +2407,69 @@ const soundtrack=(()=>{
  }
  function updateEnabled(active){
   enabled=active;
-  if(!active)lyrics.clear();
+  if(!active){
+   lyrics.clear();
+   discardMovements();
+  }
   $('tuneButton').classList.toggle('enabled',active);
   $('disableMusic').hidden=!active;
   updateTitle(year);
  }
  function updateTitle(y){
   const key=y>=627?1:0;
+  updateRetry();
   $('tuneButton').classList.toggle('greek',key===1);
   $('tuneButton').title=enabled?'配乐 · '+(scene?.story.title??$('track'+key).textContent):'地图配乐已关闭';
   $('songCredit').textContent=scene?scene.story.title+' · '+scene.story.artist:credit;
   apply.textContent=scene?'继续播放局势':resumeText;
  }
- // Keep only the current (or next) movement decoded. A slow request never
- // owns the timeline and cannot restart audio after the listener has left.
- let movement=null;
+ // Keep the active song independent of the next one. In particular a pause
+ // during the Caesar → Octavian handoff must not evict Caesar's recording.
+ let movement=null,upcoming=null;
+ function discardMovements(){
+  movement?.controller.abort();
+  upcoming?.controller.abort();
+  movement=upcoming=null;
+ }
+ function requestMovement(story){
+  const item={story,controller:new AbortController()};
+  readRecording(story.recording,item.controller)
+   .then(bytes=>context.decodeAudioData(bytes))
+   .then(buffer=>{
+    item.buffer=buffer;
+    if(item===movement&&enabled&&playing&&scene?.story===story)playMovement();
+   },e=>{
+    if(item!==movement&&item!==upcoming)return;
+    item.failed=true;
+    if(item===movement&&scene?.story===story){
+     scene.audioError=true;
+     updateRetry();
+     if(playing)endSession(false,blend);
+    }
+    console.error('局势配乐载入失败',story.name,e);
+   });
+  return item;
+ }
  function warm(story){
-  if(!enabled||!context||movement?.story===story)return;
-  const item={story};
-  movement=item;
-  readRecording(story.recording).then(bytes=>context.decodeAudioData(bytes)).then(buffer=>{
-   if(item!==movement)return;
-   item.buffer=buffer;
-   if(enabled&&playing&&scene?.story===story)playMovement();
-  }).catch(e=>{
-   if(item!==movement)return;
-   item.failed=true;
-   if(scene?.story===story){
-    scene.audioError=true;
-    if(playing)endSession(false,blend);
-   }
-   console.error('局势配乐载入失败',story.name,e);
-  });
+  if(!enabled||!context||movement?.story===story||upcoming?.story===story)return;
+  upcoming?.controller.abort();
+  upcoming=requestMovement(story);
  }
  function playMovement(){
-  if(movement?.failed)movement=null;
-  warm(scene.story);
-  if(!movement?.buffer)return;
+  if(movement?.story!==scene.story||movement.failed){
+   const readyNext=upcoming?.story===scene.story&&!upcoming.failed;
+   if(readyNext){
+    movement?.controller.abort();
+    movement=upcoming;
+    upcoming=null;
+   }else{
+    discardMovements();
+    movement=requestMovement(scene.story);
+   }
+  }
   scene.audioError=false;
+  updateRetry();
+  if(!movement.buffer)return;
   const src=context.createBufferSource(),bus=context.createGain();
   src.buffer=movement.buffer;
   const start=context.currentTime,offset=scene.audioPosition%src.buffer.duration;
@@ -2295,7 +2481,7 @@ const soundtrack=(()=>{
  // At normal speed let the last note finish, so the crossfade back to
  // the main score never catches the first beat of a second pass.
  function needsLoop(src,offset){
-  return (scene.story.duration-scene.elapsed)/Number($('speed').value)>src.buffer.duration-offset+.05;
+  return situations.remaining()/Number($('speed').value)>src.buffer.duration-offset+.05;
  }
  function showVerse(){
   if(enabled&&!scene.audioError)lyrics.show(scene.story.verses,scene.audioPosition);
@@ -2311,7 +2497,7 @@ const soundtrack=(()=>{
   if(!scene.standalone&&scene.story.end<maxTime&&score&&left>.05){
    const point=scene.story.end;
    const rate=timelineRate();
-   session.next=perform(seconds(point)-(left-startDelay)*rate,rate,false);
+   session.next=perform(clockAt(point)-(left-startDelay)*rate,rate,false);
    fade(session.next,true,duration);
    session.handoff=context.currentTime+duration/2;
   }else if(natural)return;
@@ -2327,13 +2513,19 @@ const soundtrack=(()=>{
   session.previous=now;
   const length=session.voices[0].buffer.duration;
   scene.audioPosition=(session.offset+now-session.start)%length;
-  const left=(scene.story.duration-scene.elapsed)/Number($('speed').value)-elapsed;
+  const left=situations.remaining()/Number($('speed').value)-elapsed;
   prepareReturn(left,length-scene.audioPosition);
   if(session.next&&now>=session.handoff)lyrics.sync(session.next.parts,now,false);
   else showVerse();
   return elapsed;
  }
  function transport(on,choosing=false){
+  if(!scene&&movement)discardMovements();
+  if(!on&&!scene&&session?.parts&&!session.trial){
+   pausedScore={point:t,offset:lyrics.recordingPosition(session.parts,context.currentTime),
+    paced:session.paced,rate:session.rate,continued:session.continued};
+  }
+  if(scene||!enabled)pausedScore=null;
   if(choosing&&session){
    // Pause the calendar, leaving a little music under the episode picker.
    keepLead();
@@ -2349,7 +2541,7 @@ const soundtrack=(()=>{
   if(!scene&&session?.next){
    const next=session.next;
    const position=next.from+(context.currentTime-next.start)*next.rate;
-   if(Math.abs(position-seconds(t))<.1*next.rate){
+   if(Math.abs(position-clockAt(t))<.1*next.rate){
     release(session);
     session=next;
     return;
@@ -2359,17 +2551,23 @@ const soundtrack=(()=>{
   // captions must never follow that old song's clock.
   if(scene){playMovement();return}
   if(!score){loadScore();return}
-  switchTo(perform(seconds(t),timelineRate(),false));
+  // A pace toggle retimes the next language change. Keep the current
+  // syllable through that change, including a pause followed by resume.
+  let carry=null;
+  if(session?.parts&&!session.trial)carry=lyrics.recordingPosition(session.parts,context.currentTime+startDelay);
+  else if(pausedScore?.point===t&&(pausedScore.paced!==reading||pausedScore.rate!==timelineRate()||pausedScore.continued))carry=pausedScore.offset;
+  pausedScore=null;
+  switchTo(perform(clockAt(t),timelineRate(),false,carry));
  }
  function time(dt){
   // Slow downloads must not block the year slider. On arrival transport()
   // seeks to the current year, including after a drag or speed change.
   if(atlasScore&&enabled&&!score&&loading)return t;
-  if(!session||session.trial||session.movement)return pointAt(seconds(t)+dt*timelineRate());
+  if(!session||session.trial||session.movement)return positionAt(clockAt(t)+dt*timelineRate());
   const now=context.currentTime;
   lyrics.sync(session.parts,now,false);
   const elapsed=Math.max(0,now-session.start);
-  return pointAt(session.from+elapsed*session.rate);
+  return positionAt(session.from+elapsed*session.rate);
  }
  function refreshButtons(){
   $('watchTransition').disabled=$('musicStart').disabled=apply.disabled=preview.disabled=loading>0||!score;
@@ -2440,22 +2638,24 @@ const soundtrack=(()=>{
   stopPreview();ready();updateEnabled(true);tune.close();
   if(e.currentTarget.id==='watchTransition'){
    if(scene)situations.leave();
-   $('speed').value='1';setFollow(true);seek(pointAt(pivot-6*timelineRate()),'drag');
+   $('speed').value='1';setFollow(true);seek(positionAt(clockAt(toTime(627))-6*timelineRate()),'drag');
+   watchingTransition=true;
   }
   const fromBeginning=e.currentTarget.id==='musicStart';
   if(fromBeginning)$('speed').value='1';
   start(fromBeginning);
  };
  $('disableMusic').onclick=()=>{stopPreview();updateEnabled(false);tune.close()};
+ $('retryAudio').onclick=()=>playing?transport(true):start();
  $('speed').addEventListener('change',changeSpeed);
  updateEnabled(!!window.AudioContext);
- return {time,seconds,transport,stopPreview,updateTitle,warm,sceneStep,showVerse};
+ return {time,seconds,clockAt,changeSpeed,transport,stopPreview,updateTitle,warm,sceneStep,showVerse};
 })();
 
 function makeCallouts(events,local=null){
  const root=$('callouts');
  const notes=[],visible=new Set();
- const lastByPower=new Map();
+ const lastAtSite=new Map();
  events.forEach(([date,title,,px,py,,place,summary,frame,power],index)=>{
   if(!place)return;
   // Measure each reading window in playback seconds. A delayed border
@@ -2477,15 +2677,21 @@ function makeCallouts(events,local=null){
   button.querySelector('b').textContent=caption;
   button.querySelector('time').textContent=stamp;
   button.querySelector('strong').textContent=summary;
-  button.onclick=()=>local?situations.jump(index):readEvent(index);
-  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:local?until:Math.max(start+1.25,change+.55),
+  button.onclick=()=>{
+   if(local){
+    if(portrait())fold(false);
+    situations.jump(index);
+   }else readEvent(index);
+  };
+  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:local?until:change+.55,
    inView:false,end:start,opacity:1,slot:-1};
-  // A linked successor at the same site supersedes the earlier account.
-  if(power!=null){
-   const key=[power,px,py].join('/');
-   const earlier=lastByPower.get(key);
-   if(earlier)earlier.until=start;
-   lastByPower.set(key,note);
+  // A later report at the same site replaces the earlier one. Separate
+  // places keep independent lifetimes, even within the same conflict.
+  if(!local){
+   const key=[power??place,px,py].join('/');
+   const earlier=lastAtSite.get(key);
+   if(earlier&&earlier.date<date)earlier.until=start;
+   lastAtSite.set(key,note);
   }
   notes.push(note);
  });
@@ -2517,7 +2723,14 @@ function makeCallouts(events,local=null){
    const rate=Math.min(3.4,1+.7*(live.length-1));
    for(const item of live){
     if(rate<=item.rate)continue;
-    item.end=Math.max(item.minEnd,at+(item.end-at)*item.rate/rate);
+    // Shorten the historical window as well as the reading time. At the
+    // faster points on the timeline a few seconds can span decades.
+    let end=at+(item.end-at)*item.rate/rate;
+    if(!local){
+     const deadline=soundtrack.seconds(toTime(item.date)+20/rate);
+     end=Math.max(item.start+1.25/rate,Math.min(end,deadline));
+    }
+    item.end=Math.max(item.minEnd,end);
     item.rate=rate;
    }
   }
@@ -2578,6 +2791,8 @@ function makeCallouts(events,local=null){
   const avoidsPins=([a,b])=>!pins.some(([px,py,pad=10])=>px>a-pad&&px<a+w+pad&&py>b-pad&&py<b+h+pad);
   if(!camAnim&&note.slot>=0&&fits(positions[note.slot])&&avoidsPins(positions[note.slot])&&clearPath(positions[note.slot]))return positions[note.slot];
   note.slot=positions.findIndex(p=>fits(p)&&avoidsPins(p)&&clearPath(p));
+  // Try a smaller card before covering a court on a short phone screen.
+  if(note.slot<0&&!local&&H<260&&pins.length&&!note.button.classList.contains('stamp'))return;
   if(note.slot<0)note.slot=positions.findIndex(p=>fits(p)&&clearPath(p));
   if(note.slot<0)note.slot=positions.findIndex(fits);
   if(note.slot>=0||!note.button.classList.contains('stamp'))return positions[note.slot];
@@ -2603,8 +2818,8 @@ function makeCallouts(events,local=null){
   root.hidden=!enabled;
   if(!enabled)return;
   const order=[...visible];
-  const crowded=(small()&&order.length>=4)||(chosenView==='all'&&order.length>1);
-  if(local||!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
+  const crowded=(small()&&order.length>=(H<300?2:4))||(chosenView==='all'&&order.length>1);
+  if(local||!playing||crowded||reading)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx)||b.start-a.start);
   const points=order.map(({px,py})=>point(px,py));
   const pins=peoples.locations().concat(neighbours.locations());
   const center=centerIndex();
@@ -2618,7 +2833,8 @@ function makeCallouts(events,local=null){
    button.setAttribute('aria-current',String(index===eventIdx));
    // Keep a dated, clickable marker even in a crowded phone viewport.
    let fit;
-   const compact=crowded&&(index!==eventIdx||H<220||small()&&chosenView==='all');
+   const older=reading&&note.start<order[0].start;
+   const compact=older||crowded&&(index!==eventIdx||H<220||small()&&chosenView==='all');
    for(let level=compact?1:0;level<=2;level++){
     button.classList.toggle('brief',level>=1);
     button.classList.toggle('stamp',level===2);
@@ -2652,48 +2868,113 @@ let callouts=makeCallouts(events);
 
 function readEvent(index){
  const [date]=events[index];
- if(!portrait())fold(false);
+ fold(false);
  go(date,index);
 }
 
+const episodeCounts=new Map();
+function showYearStories(){
+ const button=$('yearStories'),count=episodeCounts.get(year);
+ button.hidden=!!scene||playing||!count||chosenView!=='rome'||!$('follow').checked;
+ if(button.hidden)return;
+ button.classList.toggle('before',t>maxTime/2);
+ button.lastElementChild.textContent='局势 · '+count+' 幕';
+ button.title='查看'+yearName(year)+'的局势事件';
+}
 function buildCatalog(){
  const entries=$('entries'),filter=$('eventSearch'),onlyNotes=$('onlyNotes');
+ const scopes=$('eventScope').children;
+ let scope='all';
+ const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·]/g,'').replaceAll('恺撒','凯撒').replaceAll('君堡','君士坦丁堡');
+ const rows=[];
+ function add(items,story,number){
+  items.forEach((entry,index)=>{
+   const [y,title,body,,,,place,summary]=entry;
+   const when=story?entry[10]:'';
+   if(story)episodeCounts.set(y,(episodeCounts.get(y)??0)+1);
+   const chapter=story?.acts.findLast(([start])=>start<=index)[1];
+   const keywords=normalize([when,title,body,place,summary,story?.name,chapter].join('|'));
+   rows.push({y,when,title,place,story,number,index,keywords});
+  });
+ }
+ add(events);
+ geoData.stories.forEach((story,i)=>add(story.entries,story,String(i+1).padStart(2,'0')));
+ // The displayed ordering can change without changing the original event
+ // index. Several entries in a single episode can share the same date.
+ rows.sort((a,b)=>a.y-b.y);
  function list(){
-  const query=filter.value.trim().replace(/\s+/g,'');
-  const dateQuery=query.match(/^(?:公元)?(前|-)?(\d+)年?$/);
+  const query=normalize(filter.value);
+  const date=query.match(/^(公元)?(前|-)?(\d+)(?:年|$)/);
+  const term=date?query.slice(date[0].length):query;
   const fragment=document.createDocumentFragment();
   let start=-1,total=0;
-  events.forEach(([y,title,body,,,,place,summary],i)=>{
-   if(onlyNotes.checked&&!place)return;
-   if(dateQuery){
-    const n=Number(dateQuery[2]);
-    if(Math.abs(y)!==n||dateQuery[1]&&y>0||query.startsWith('公元')&&!dateQuery[1]&&y<0)return;
-   }else if(query&&![title,body,place,summary].some(s=>s?.includes(query)))return;
+  for(const {y,when,title,place,story,number,index,keywords} of rows){
+   if(scope==='history'&&story||scope==='stories'&&!story||onlyNotes.checked&&!place)continue;
+   if(date&&(Math.abs(y)!==Number(date[3])||(date[2]?y>0:date[1]&&y<0)))continue;
+   if(term&&!keywords.includes(term))continue;
    const era=currentEra(y);
    if(era!==start){
     const h=document.createElement('h3');h.textContent=eras[era][1];fragment.append(h);start=era;
    }
    const b=document.createElement('button');
-   const date=document.createElement('span');date.textContent=yearName(y);
-   b.append(date,title);b.id='event'+i;
-   if(i===(scene?chosenEvent(year):eventIdx))b.className='now';
+   const stamp=document.createElement('time');stamp.textContent=yearName(y);
+   if(when){
+    const detail=document.createElement('small');detail.textContent=when;stamp.append(detail);
+   }
+   const content=document.createElement('span');content.textContent=title;
+   b.append(stamp,content);
+   if(story){
+    const source=document.createElement('small');
+    source.textContent='局势 '+number+' · '+story.name;
+    content.append(source);
+   }
+   if(story===scene?.story&&index===eventIdx)b.setAttribute('aria-current','true');
    if(place){
-    const region=document.createElement('small');
+    const region=document.createElement('small');region.className='catalogPlace';
     region.innerHTML=icon('pin');region.append(place);b.append(region);
    }
-   b.onclick=()=>{$('catalog').close();setFollow(true);readEvent(i)};
+   b.onclick=()=>{
+    $('catalog').close();
+    if(story){
+     fold(false);
+     situations.openEvent(story,index);
+    }
+    else{setFollow(true);readEvent(index)}
+   };
    fragment.append(b);total++;
-  });
+  }
   $('totalEvents').textContent=total+' 条';
   entries.replaceChildren(fragment);
-  if(!total)entries.textContent='没有匹配的事件，请换个关键词。';
+  if(!total){
+   const hint=document.createElement('p');hint.className='empty';
+   hint.textContent='没有匹配的事件，试试其他关键词或切换到全部。';
+   entries.append(hint);
+  }
   entries.scrollTop=0;
  }
+ function selectScope(key){
+  scope=key;
+  for(const b of scopes)b.setAttribute('aria-pressed',String(b.dataset.scope===key));
+ }
+ for(const b of scopes)b.onclick=()=>{selectScope(b.dataset.scope);list()};
  filter.oninput=list;onlyNotes.onchange=list;
- $('openTimeline').onclick=()=>{
+ let contextual=false;
+ function open(key,query=''){
+  // A contextual list should not leave the main search limited to one year.
+  if(contextual||key){
+   selectScope(key??'all');onlyNotes.checked=false;filter.value=query;
+  }
+  contextual=!!key;
+  filter.autofocus=!contextual;
   list();openDialog('catalog');
-  $('event'+(scene?chosenEvent(year):eventIdx))?.scrollIntoView({block:'center'});
- };
+  entries.scrollTop=0;
+  const active=entries.querySelector('[aria-current=true]');
+  if(contextual)(active??entries.querySelector('button'))?.focus({preventScroll:true});
+  active?.scrollIntoView({block:'center'});
+ }
+ $('openTimeline').onclick=()=>open();
+ $('yearStories').onclick=()=>open('stories','公元'+yearName(year));
+ $('count').onclick=()=>scene?open('stories',scene.story.name):open('history');
 }
 
 // A movement has its own score clock and dated stops. The world map keeps
@@ -2701,9 +2982,18 @@ function buildCatalog(){
 const situations=(()=>{
  const stories=geoData.stories,menu=$('storyMenu'),intro=$('overture');
  const range=$('episodeScrub'),panel=$('episodeTime'),acts=$('acts');
+ const preview=$('episodePreview');
+ let drag=null;
  const clock=sec=>Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
  const numeral=i=>['I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][i];
  const years=story=>rangeName(story.entries[0][0],story.entries.at(-1)[0]);
+ const duration=story=>reading?story.pace.total:story.duration;
+ const elapsedAt=at=>reading?scene.story.pace.forward(at):at;
+ const remaining=()=>duration(scene.story)-elapsedAt(scene.elapsed);
+ function showClock(){
+  const stamp=clock(elapsedAt(scene.elapsed))+' / '+clock(duration(scene.story));
+  if($('episodeClock').textContent!==stamp)$('episodeClock').textContent=stamp;
+ }
  function datePoint(entry){
   const when=entry[10],match=when.match(/^(\d+)月(?:(\d+)日)?/);
   const month=match?Number(match[1]):({春:4,夏:7,秋:10,冬:12}[when]??1);
@@ -2717,6 +3007,7 @@ const situations=(()=>{
  }
  function layout(active){
   document.body.classList.toggle('inEpisode',active);
+  drag=null;preview.hidden=true;
   $('time').hidden=active;panel.hidden=!active;
   for(const [id,label] of [['back',active?'上个局势事件':'后退一年'],['forward',active?'下个局势事件':'前进一年']]){
    $(id).title=label;$(id).setAttribute('aria-label',label);
@@ -2738,14 +3029,12 @@ const situations=(()=>{
   // the year. Undated entries keep the precision of their sources.
   const dated=entry[10]&&next?.[10]&&until>from&&until-from<=1&&!entry[10].includes('日');
   const month=Math.floor((point-Math.floor(point))*12+.00001)+1;
-  const date=dated&&mix>.16?yearName(year)+' '+month+' 月':yearName(year)+(year===entry[0]&&entry[10]?' '+entry[10]:'');
-  const label='时间　'+date;
+  const label=dated&&mix>.16?yearName(year)+' '+month+' 月':yearName(year)+(year===entry[0]&&entry[10]?' '+entry[10]:'');
   if(changed||$('episodeDate').textContent!==label){
    $('episodeDate').textContent=label;
    range.setAttribute('aria-valuetext',label+'，'+entry[6]+'，'+entry[1]);
   }
-  const stamp=scene.audioError?'配乐未载入':clock(elapsed)+' / '+clock(story.duration);
-  if($('episodeClock').textContent!==stamp)$('episodeClock').textContent=stamp;
+  showClock();
   range.value=elapsed;
   panel.style.setProperty('--played',(elapsed/story.duration*100)+'%');
   if(changed){
@@ -2755,21 +3044,20 @@ const situations=(()=>{
   }
  }
  function scrub(seconds,mode){
-  pause();intro.hidden=true;
   scene.audioPosition=scene.elapsed=seconds;
+  pause();intro.hidden=true;preview.hidden=true;
   setFollow(true);render(mode);soundtrack.showVerse();
-  $('skipEpisode').firstElementChild.textContent='跳过局势';
  }
  function jump(index,resume=false){
   const k=clamp(index,0,scene.story.times.length-1);
   scrub(scene.story.times[k],'jump');
   if(resume)start();
  }
- function enter(story,standalone=false){
+ function enter(story,standalone=false,entryIndex=null){
   const i=stories.indexOf(story);
   scene={story,standalone,elapsed:0,index:0,audioPosition:0};
   layout(true);setFollow(true);
-  $('skipEpisode').firstElementChild.textContent='跳过局势';
+  $('skipEpisode').firstElementChild.textContent=standalone?'返回通史':'跳过局势';
   $('episodeName').textContent=String(i+1).padStart(2,'0')+' · '+story.name;
   $('episodeName').title=story.title+' · '+story.artist;
   range.max=story.duration;
@@ -2785,6 +3073,12 @@ const situations=(()=>{
    return btn;
   }));
   intro.hidden=true;
+  if(entryIndex!==null){
+   // A search result or shared link is a reading position, not autoplay.
+   scrub(story.times[entryIndex],'jump');
+   soundtrack.updateTitle(year);
+   return;
+  }
   if(!reduceMotion){
    intro.querySelector('b').textContent=numeral(i);
    intro.querySelector('h2').textContent=story.name;
@@ -2806,6 +3100,7 @@ const situations=(()=>{
   if(next?.begin===scene.story.end)return next;
  }
  function finish(){
+  if(scene.standalone){pause();leave();return}
   const next=following();
   if(next&&playing){enter(next);return}
   leave(next?.begin??scene.story.end);
@@ -2818,19 +3113,22 @@ const situations=(()=>{
   else playState(playing);
  }
  function check(next){
-  if(!automaticOn())return false;
+  // The language-change demo starts before episode VIII and needs to
+  // reach the Greek voice in 627 without entering that episode.
+  if(watchingTransition||!automaticOn())return false;
   const story=stories.find(s=>s.begin>=t);
   if(!story)return false;
   if(story.begin<=next){enter(story);return true}
-  if(soundtrack.seconds(story.begin)-soundtrack.seconds(t)<5*timelineRate())soundtrack.warm(story);
+  if(soundtrack.clockAt(story.begin)-soundtrack.clockAt(t)<5*timelineRate())soundtrack.warm(story);
   return false;
  }
  function advance(dt){
   const rate=Number($('speed').value);
-  scene.elapsed+=soundtrack.sceneStep(dt)*rate;
+  const advanceBy=soundtrack.sceneStep(dt)*rate;
+  scene.elapsed=reading?scene.story.pace.inverse(elapsedAt(scene.elapsed)+advanceBy):scene.elapsed+advanceBy;
   // Caesar's last scene and Octavian's first share 44 BCE. Let the last
   // note play under the next opening instead of relaunching the main score.
-  const left=scene.story.duration-scene.elapsed;
+  const left=remaining();
   if(left<5*rate){
    const next=following();
    if(next){
@@ -2842,10 +3140,9 @@ const situations=(()=>{
   if(!scene.standalone){finish();return}
   scene.elapsed=scene.story.duration;
   render('play');pause();lyrics.clear();
-  $('skipEpisode').firstElementChild.textContent='返回通史';
-  $('play').title='重播局势';$('play').setAttribute('aria-label','重播局势');
  }
  stories.forEach((story,i)=>{
+  story.pace=readingClock(story.entries,story.times,story.duration);
   story.begin=Math.max(toTime(story.entries[0][0]),stories[i-1]?.end??0);
   let previous=story.begin;
   story.points=story.entries.map(entry=>previous=Math.max(previous,datePoint(entry)));
@@ -2866,17 +3163,60 @@ const situations=(()=>{
   $('trackSources').append(p);
  });
  $('openStories').onclick=$('episodeName').onclick=()=>{
+  $('storiesHeading').textContent=reading?'局势 · 慢读':'局势';
   openDialog('storyMenu');
   const buttons=$('episodeList').children;
   const current=stories.indexOf(scene?.story);
-  for(let i=0;i<buttons.length;i++)buttons[i].setAttribute('aria-current',String(i===current));
+  for(const [i,story] of stories.entries()){
+   buttons[i].setAttribute('aria-current',String(i===current));
+   buttons[i].querySelector('small').textContent=years(story)+'　·　'+clock(duration(story));
+  }
   if(current>=0)buttons[current].scrollIntoView({block:'center'});
  };
  menu.addEventListener('close',()=>{if(!playing)soundtrack.transport(false)});
  $('skipEpisode').onclick=finish;
+ // Use the width of the drawn rail. A native slider's thumb inset can
+ // otherwise put a tap on the previous event, especially on narrow screens.
+ function pointAtEvent(e){
+  const {story}=scene,box=range.getBoundingClientRect();
+  const x=clamp(e.clientX-box.left,0,box.width);
+  let seconds=x/box.width*story.duration;
+  if(box.width-x<=3)seconds=story.duration;
+  else if(!drag||Math.abs(e.clientX-drag.start)<4){
+   let distance=e.pointerType==='mouse'?7:10;
+   for(const at of story.times){
+    const d=Math.abs(at/story.duration*box.width-x);
+    if(d<distance){seconds=at;distance=d}
+   }
+  }
+  if(drag&&seconds!==scene.elapsed)scrub(seconds,'drag');
+  const index=story.times.findLastIndex(at=>at<=seconds);
+  const [year,title,,,,,place,,,,when]=story.entries[index];
+  preview.firstElementChild.textContent=yearName(year)+when+' · '+place+'　'+clock(elapsedAt(seconds));
+  preview.lastElementChild.textContent=title;
+  preview.hidden=false;
+  const margin=preview.offsetWidth/2;
+  preview.style.left=clamp(x,margin,box.width-margin)+'px';
+ }
+ range.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  e.preventDefault();range.focus({preventScroll:true});range.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,start:e.clientX};
+  if(playing)pause();
+  pointAtEvent(e);
+ };
+ range.onpointermove=e=>{
+  if(drag?e.pointerId===drag.id:e.pointerType==='mouse')pointAtEvent(e);
+ };
+ range.onpointerleave=()=>{if(!drag)preview.hidden=true};
+ range.onlostpointercapture=range.onpointercancel=range.onpointerup=e=>{
+  if(e.pointerId!==drag?.id)return;
+  if(e.type==='pointerup')pointAtEvent(e);
+  drag=null;preview.hidden=true;
+ };
  range.oninput=()=>scrub(Number(range.value),'drag');
  intro.onanimationend=e=>{if(e.target===intro)intro.hidden=true};
- return {camera,advance,check,leave,jump,following};
+ return {camera,advance,check,leave,jump,following,remaining,showClock,openEvent:(story,index)=>enter(story,true,index)};
 })();
 
 const eras=[[-753,'王政时期','王政'],[-509,'罗马共和国','共和'],[-27,'罗马帝国','帝国'],[395,'东罗马早期','东罗马早期'],[718,'东罗马中期','中期'],[1204,'东罗马晚期','晚期']];
@@ -2970,7 +3310,8 @@ function refresh(index){
  updateRulers();
  $('period').style.color=mapYear()>=476&&mapYear()<1453?'#664075':'';
  $('date').setAttribute('aria-label','当前为'+yearName(year)+'，跳转年份');
- $('timelineDate').textContent=yearName(year);
+ $('timelineYear').textContent=yearName(year);
+ showYearStories();
  scrubber.setAttribute('aria-valuetext',yearName(year));
  $('forward').disabled=scene?scene.index===scene.story.entries.length-1:year===1453;
  $('back').disabled=scene?scene.index===0:year===-753;
@@ -2983,14 +3324,22 @@ function refresh(index){
  eventIdx=scene?scene.index:index;
  const [date,headline,copy,,,url,,,,,when]=list[eventIdx];
  $('headline').textContent=headline;$('copy').textContent=copy;$('eventSource').href=url;
- $('eventYear').textContent=scene?yearName(date)+when+' · '+list[eventIdx][6]:date===year?'本年大事':'此前大事　'+yearName(date);
+ if(scene){
+  const stamp=document.createElement('time'),place=document.createElement('span');
+  stamp.textContent=yearName(date)+when;
+  place.textContent=list[eventIdx][6];
+  $('eventYear').replaceChildren(stamp,place);
+ }else $('eventYear').textContent=date===year?'本年大事':'此前大事　'+yearName(date);
  $('count').textContent=eventIdx+1+' / '+list.length;
+ $('count').title=scene?'查看本篇事件':'查看通史事件';
+ $('count').setAttribute('aria-label',$('count').title+'，第 '+(eventIdx+1)+' 条，共 '+list.length+' 条');
  $('prev').disabled=eventIdx===0&&(!!scene||year===date);$('next').disabled=eventIdx===list.length-1;
  drawLegend();
 }
 function seek(value,mode='jump',index){
  const old=year;t=clamp(value,0,maxTime);year=toYear(t);
- if(mode!=='play'&&mode!=='initial')lyrics.clear();
+ if(mode!=='play'&&mode!=='initial'){lyrics.clear();watchingTransition=false}
+ if(year>=627)watchingTransition=false;
  if((old<627)!==(year<627))soundtrack.updateTitle(year);
  scrubber.value=t;elRatio.setProperty('--ratio',percent(t));
  const changed=year!==old||mode==='initial'||index!==undefined;
@@ -3024,7 +3373,9 @@ function seek(value,mode='jump',index){
 }
 function playState(on,choosing=false){
  playing=on;soundtrack.transport(on,choosing);playButton.innerHTML=icon(on?'pause':'play');
- playButton.title=on?'暂停':!scene&&year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
+ showYearStories();
+ const ended=scene&&scene.elapsed>=scene.story.duration;
+ playButton.title=on?'暂停':ended?'重播局势':!scene&&year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
 }
 function pause(choosing=false){cancelAnimationFrame(frame);playState(false,choosing);changedAt=-500;if(isReady)drawBoundaries(performance.now())}
 function go(y,index){pause();if(scene)situations.leave();clearTip();seek(toTime(y),'jump',index);playState(false)}
@@ -3053,6 +3404,17 @@ function start(fromBeginning=false){
 }
 playButton.onclick=()=>playing?pause():start();
 $('start').onclick=()=>start(true);
+function setReading(on){
+ reading=on;
+ $('slowRead').setAttribute('aria-pressed',String(reading));
+ $('slowRead').title=reading?'关闭慢读，恢复原有节奏':'慢读，自动放慢事件密集的段落';
+ if(!isReady)return;
+ notice(reading?'慢读已开启 · 密集事件自动放慢':'已恢复原有节奏');
+ if(scene)situations.showClock();
+ soundtrack.changeSpeed();
+ labelsInView();
+}
+$('slowRead').onclick=()=>setReading(!reading);
 function nudge(step){
  if(scene){situations.jump(scene.index+Math.sign(step));return}
  pause();seek(Math.floor(t)+step,'step');playState(false)
@@ -3094,7 +3456,7 @@ scrubber.onpointermove=e=>{
  if(e.buttons||e.pointerType!=='mouse')return;
  const box=scrubber.getBoundingClientRect();
  const cursor=clamp(e.clientX-box.left,0,box.width);
- const hover=$('hoverDate');hover.hidden=Math.abs(cursor-t/maxTime*box.width)<85;
+ const hover=$('hoverDate');hover.hidden=Math.abs(cursor-t/maxTime*box.width)<($('yearStories').hidden?85:165);
  const match=nearestStop(e.clientX);
  const value=cursor<=5?0:cursor>=box.width-5?maxTime:match??Math.round(cursor/box.width*maxTime);
  const display=toYear(value);
@@ -3104,6 +3466,37 @@ scrubber.onpointermove=e=>{
 };
 scrubber.onpointerleave=()=>$('hoverDate').hidden=true;
 function openDialog(id){pause(id==='storyMenu');clearTip();labelsInView();$('layers').hidden=true;$('openLayers').setAttribute('aria-expanded',false);$(id).showModal()}
+// Share the reading position without copying unrelated URL parameters.
+function positionLink(){
+ const url=new URL(location.href);
+ url.search='';url.hash='';
+ if(scene){
+  url.searchParams.set('episode',geoData.stories.indexOf(scene.story)+1);
+  url.searchParams.set('event',scene.index+1);
+ }else{
+  url.searchParams.set('year',year);
+  if(chosenEvent(year)!==eventIdx)url.searchParams.set('event',eventIdx+1);
+  if(views[chosenView])url.searchParams.set('view',chosenView);
+ }
+ if(reading)url.searchParams.set('read',1);
+ return url.href;
+}
+let noticeTimer;
+function notice(message){
+ $('mapNotice').textContent=message;
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>{$('mapNotice').textContent=''},1800);
+}
+$('copyLink').onclick=async()=>{
+ const url=positionLink(),message=scene?'已复制局势事件链接':'已复制年份链接';
+ try{
+  await navigator.clipboard.writeText(url);
+  notice(message);
+ }catch{
+  // Embedded players may not grant clipboard access.
+  $('shareURL').value=url;openDialog('shareDialog');$('shareURL').select();
+ }
+};
 $('date').onclick=()=>{
  $('eraSelect').value=year<0?-1:1;$('wantedYear').value=Math.abs(year);
  $('eraSelect').onchange();openDialog('jump');$('wantedYear').select();
@@ -3143,11 +3536,16 @@ document.onfullscreenchange=()=>{
  const full=!!document.fullscreenElement,b=$('full');b.innerHTML=icon(full?'exit':'full');b.title=full?'退出全屏':'全屏';b.setAttribute('aria-label',b.title);
 };
 document.onkeydown=e=>{
- if(!isReady||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches('select,input[type=checkbox]'))return;
+ if(!isReady||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]'))return;
  if(e.key==='Escape'){clearTip();layerMenu(false);labelsInView();return}
+ if(e.target.matches('select,input:not(#scrub):not(#episodeScrub)'))return;
  if(e.code==='Space'&&!e.target.closest('button,a')){e.preventDefault();playButton.click();return}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();nudge((e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1))}
- if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?-753:1453)}
+ if(e.key==='Home'||e.key==='End'){
+  e.preventDefault();
+  if(scene)situations.jump(e.key==='Home'?0:scene.story.entries.length-1);
+  else go(e.key==='Home'?-753:1453);
+ }
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing||$('storyMenu').open)pause();soundtrack.stopPreview()}});
 function resize(){
@@ -3165,10 +3563,15 @@ function resize(){
 }
 relief.decode().then(()=>{
  const query=new URLSearchParams(location.search);
+ if(query.get('read')==='1')setReading(true);
  const firstYear=Number(query.get('year')),preset=query.get('view');
  if(Number.isInteger(firstYear)&&firstYear!==0&&firstYear>=-753&&firstYear<=1453)t=toTime(firstYear);
  if(Object.hasOwn(views,preset))setFollow(false,preset);
  buildCatalog();resize();
+ const story=geoData.stories[Number(query.get('episode'))-1];
+ const index=Number(query.get('event')??1)-1;
+ if(story?.entries[index])situations.openEvent(story,index);
+ else if(query.has('event')&&events[index]?.[0]===firstYear)seek(t,'initial',index);
  if(year===1453)playState(false);
  new ResizeObserver(resize).observe($('field'));
  new ResizeObserver(()=>{if(isReady)labelsInView()}).observe($('lyrics'));

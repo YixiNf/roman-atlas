@@ -15,14 +15,17 @@ const soundtrack=(()=>{
   return s.point+(sec-s.seconds)*s.rate;
  }
  const pivot=seconds(toTime(627)),end=seconds(toTime(1453));
+ const pace=readingClock(events,events.map(([y])=>seconds(toTime(y))),end,.5);
+ const clockAt=point=>reading?pace.forward(seconds(point)):seconds(point);
+ const positionAt=time=>pointAt(reading?pace.inverse(time):time);
  const tune=$('tune'),levels=$('mixVol'),preview=$('audition'),apply=$('applyMusic');
  const trackNames=[$('track0').textContent,$('track1').textContent];
  const credit=$('songCredit').textContent,resumeText=apply.textContent;
  const help=$('musicHelp').textContent;
  const clips=[null,null],custom=[false,false];
- let context,volume,session,anim,score,enabled=false,loading=0;
+ let context,volume,session,anim,score,enabled=false,loading=0,scoreFailed=false;
  const blend=2.2,quick=.09,startDelay=.04;
- let outgoing=null;
+ let outgoing=null,pausedScore=null;
  function error(message=''){
   $('musicError').textContent=message;
   $('musicError').hidden=!message;
@@ -37,13 +40,12 @@ const soundtrack=(()=>{
  }
  // The web edition loads the two voices as one file only on user interaction.
  // Keep the single-file offline edition independent of fetch and local CORS.
- async function readRecording(file='sons-of-mars.mp3'){
+ async function readRecording(file='sons-of-mars.mp3',controller=new AbortController()){
   if(atlasScore&&file==='sons-of-mars.mp3'){
    const raw=atob(atlasScore),bytes=new Uint8Array(raw.length);
    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    return bytes.buffer;
   }
-  const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),30000);
   try{
    const response=await fetch('./'+file,{signal:controller.signal});
@@ -53,20 +55,26 @@ const soundtrack=(()=>{
    clearTimeout(timer);
   }
  }
+ function updateRetry(){
+  $('retryAudio').hidden=!enabled||!(scene?scene.audioError:scoreFailed);
+ }
  async function loadScore(){
   if(score||loading)return;
+  scoreFailed=false;updateRetry();
   loading++;refreshButtons();error();
   try{
    score=await context.decodeAudioData(await readRecording());
    clips.fill(score);
   }catch(e){
-   if(!scene){endSession();updateEnabled(false)}
+   // A failed main score must not mute the separately hosted episodes.
+   scoreFailed=true;
+   if(!scene)endSession(false,blend);
    error(atlasScore?'浏览器无法解码内置音频，请用新版浏览器打开。':'配乐未能载入，地图仍可播放。请重新打开配乐面板重试。');
    console.error(e);
   }finally{
-   loading--;refreshButtons();
+   loading--;refreshButtons();updateRetry();
   }
-  if(playing&&enabled&&!scene)transport(true);
+  if(score&&playing&&enabled&&!scene)transport(true);
  }
  // Approximate equal-power crossfades with short, cancellable ramps. An
  // interrupted fade starts at the gain actually heard, even on rapid skips.
@@ -120,7 +128,7 @@ const soundtrack=(()=>{
   gain.cancelScheduledValues(now);gain.setValueAtTime(level,now);
   gain.linearRampToValueAtTime(1,now+.5);
   if(next){
-   const left=(scene.story.duration-scene.elapsed)/Number($('speed').value);
+   const left=situations.remaining()/Number($('speed').value);
    prepareReturn(left,session.voices[0].buffer.duration-scene.audioPosition);
    retire(next,session.next?Math.min(left,blend):.5);
   }
@@ -149,12 +157,15 @@ const soundtrack=(()=>{
  }
  // One audio clock controls both the map and the two vocal entries.
  // Map speed changes shorten the excerpts, never the playback speed of the recordings.
- function perform(from,rate,trial){
+ function perform(from,rate,trial,carry=null){
   const bus=context.createGain();bus.connect(volume);
   const voices=[],start=context.currentTime+startDelay;
-  const toPivot=(pivot-from)/rate,total=trial?12:(end-from)/rate;
+  const paced=reading&&!trial;
+  const toPivot=((paced?pace.forward(pivot):pivot)-from)/rate;
+  const total=trial?12:((paced?pace.total:end)-from)/rate;
   const at=start+toPivot,finish=start+total;
-  const track={bus,voices,start,from,rate,trial,parts:[]};
+  if(custom.some(Boolean)||carry!==null&&(toPivot>0)!==(carry<pivot))carry=null;
+  const track={bus,voices,start,from,rate,trial,parts:[],paced,continued:carry!==null};
   function voice(i,begin,stop,offset,fadeIn,fadeOut,loopStart,loopEnd){
    if(stop<=begin)return;
    const src=context.createBufferSource(),gain=context.createGain();
@@ -178,7 +189,7 @@ const soundtrack=(()=>{
    if(src.buffer===score)track.parts.push({begin,stop,offset,loopStart,loopEnd});
    voices.push(src);
   }
-  if(!custom[0]&&!custom[1]){
+  if(!paced&&carry===null&&!custom[0]&&!custom[1]){
    // Repeat only the current era's section when the map outlasts the recording.
    function passage(begin,stop,offset,fadeOut){
     const first=Math.max(start,begin),last=Math.min(stop,finish);
@@ -195,12 +206,14 @@ const soundtrack=(()=>{
   }
   const latinEnd=custom[0]?Number($('cue0').value):pivot-.4;
   if(toPivot>0){
-   voice(0,start,at,latinEnd-toPivot,trial?.15:.25,1.4,0,latinEnd);
+   const offset=carry??(paced&&!custom[0]&&!watchingTransition?from/rate:latinEnd-toPivot);
+   voice(0,start,at,offset,carry!==null?.025:trial?.15:.25,1.4,0,latinEnd);
   }
   const greekEntry=custom[1]?Number($('cue1').value):pivot;
   const overlap=Math.min(1.4,custom[1]?greekEntry:.4,Math.max(0,toPivot));
   const greekStart=Math.max(start,at-overlap);
-  voice(1,greekStart,finish,greekStart-at,Math.max(overlap,.35),trial?.48:Math.min(4,2.6/rate),greekEntry,clips[1].duration);
+  const keepGreek=carry!==null&&toPivot<=0;
+  voice(1,greekStart,finish,keepGreek?carry-greekEntry:greekStart-at,keepGreek?.025:Math.max(overlap,.35),trial?.48:Math.min(4,2.6/rate),greekEntry,clips[1].duration);
   return track;
  }
  function stopPreview(){
@@ -230,44 +243,69 @@ const soundtrack=(()=>{
  }
  function updateEnabled(active){
   enabled=active;
-  if(!active)lyrics.clear();
+  if(!active){
+   lyrics.clear();
+   discardMovements();
+  }
   $('tuneButton').classList.toggle('enabled',active);
   $('disableMusic').hidden=!active;
   updateTitle(year);
  }
  function updateTitle(y){
   const key=y>=627?1:0;
+  updateRetry();
   $('tuneButton').classList.toggle('greek',key===1);
   $('tuneButton').title=enabled?'配乐 · '+(scene?.story.title??$('track'+key).textContent):'地图配乐已关闭';
   $('songCredit').textContent=scene?scene.story.title+' · '+scene.story.artist:credit;
   apply.textContent=scene?'继续播放局势':resumeText;
  }
- // Keep only the current (or next) movement decoded. A slow request never
- // owns the timeline and cannot restart audio after the listener has left.
- let movement=null;
+ // Keep the active song independent of the next one. In particular a pause
+ // during the Caesar → Octavian handoff must not evict Caesar's recording.
+ let movement=null,upcoming=null;
+ function discardMovements(){
+  movement?.controller.abort();
+  upcoming?.controller.abort();
+  movement=upcoming=null;
+ }
+ function requestMovement(story){
+  const item={story,controller:new AbortController()};
+  readRecording(story.recording,item.controller)
+   .then(bytes=>context.decodeAudioData(bytes))
+   .then(buffer=>{
+    item.buffer=buffer;
+    if(item===movement&&enabled&&playing&&scene?.story===story)playMovement();
+   },e=>{
+    if(item!==movement&&item!==upcoming)return;
+    item.failed=true;
+    if(item===movement&&scene?.story===story){
+     scene.audioError=true;
+     updateRetry();
+     if(playing)endSession(false,blend);
+    }
+    console.error('局势配乐载入失败',story.name,e);
+   });
+  return item;
+ }
  function warm(story){
-  if(!enabled||!context||movement?.story===story)return;
-  const item={story};
-  movement=item;
-  readRecording(story.recording).then(bytes=>context.decodeAudioData(bytes)).then(buffer=>{
-   if(item!==movement)return;
-   item.buffer=buffer;
-   if(enabled&&playing&&scene?.story===story)playMovement();
-  }).catch(e=>{
-   if(item!==movement)return;
-   item.failed=true;
-   if(scene?.story===story){
-    scene.audioError=true;
-    if(playing)endSession(false,blend);
-   }
-   console.error('局势配乐载入失败',story.name,e);
-  });
+  if(!enabled||!context||movement?.story===story||upcoming?.story===story)return;
+  upcoming?.controller.abort();
+  upcoming=requestMovement(story);
  }
  function playMovement(){
-  if(movement?.failed)movement=null;
-  warm(scene.story);
-  if(!movement?.buffer)return;
+  if(movement?.story!==scene.story||movement.failed){
+   const readyNext=upcoming?.story===scene.story&&!upcoming.failed;
+   if(readyNext){
+    movement?.controller.abort();
+    movement=upcoming;
+    upcoming=null;
+   }else{
+    discardMovements();
+    movement=requestMovement(scene.story);
+   }
+  }
   scene.audioError=false;
+  updateRetry();
+  if(!movement.buffer)return;
   const src=context.createBufferSource(),bus=context.createGain();
   src.buffer=movement.buffer;
   const start=context.currentTime,offset=scene.audioPosition%src.buffer.duration;
@@ -279,7 +317,7 @@ const soundtrack=(()=>{
  // At normal speed let the last note finish, so the crossfade back to
  // the main score never catches the first beat of a second pass.
  function needsLoop(src,offset){
-  return (scene.story.duration-scene.elapsed)/Number($('speed').value)>src.buffer.duration-offset+.05;
+  return situations.remaining()/Number($('speed').value)>src.buffer.duration-offset+.05;
  }
  function showVerse(){
   if(enabled&&!scene.audioError)lyrics.show(scene.story.verses,scene.audioPosition);
@@ -295,7 +333,7 @@ const soundtrack=(()=>{
   if(!scene.standalone&&scene.story.end<maxTime&&score&&left>.05){
    const point=scene.story.end;
    const rate=timelineRate();
-   session.next=perform(seconds(point)-(left-startDelay)*rate,rate,false);
+   session.next=perform(clockAt(point)-(left-startDelay)*rate,rate,false);
    fade(session.next,true,duration);
    session.handoff=context.currentTime+duration/2;
   }else if(natural)return;
@@ -311,13 +349,19 @@ const soundtrack=(()=>{
   session.previous=now;
   const length=session.voices[0].buffer.duration;
   scene.audioPosition=(session.offset+now-session.start)%length;
-  const left=(scene.story.duration-scene.elapsed)/Number($('speed').value)-elapsed;
+  const left=situations.remaining()/Number($('speed').value)-elapsed;
   prepareReturn(left,length-scene.audioPosition);
   if(session.next&&now>=session.handoff)lyrics.sync(session.next.parts,now,false);
   else showVerse();
   return elapsed;
  }
  function transport(on,choosing=false){
+  if(!scene&&movement)discardMovements();
+  if(!on&&!scene&&session?.parts&&!session.trial){
+   pausedScore={point:t,offset:lyrics.recordingPosition(session.parts,context.currentTime),
+    paced:session.paced,rate:session.rate,continued:session.continued};
+  }
+  if(scene||!enabled)pausedScore=null;
   if(choosing&&session){
    // Pause the calendar, leaving a little music under the episode picker.
    keepLead();
@@ -333,7 +377,7 @@ const soundtrack=(()=>{
   if(!scene&&session?.next){
    const next=session.next;
    const position=next.from+(context.currentTime-next.start)*next.rate;
-   if(Math.abs(position-seconds(t))<.1*next.rate){
+   if(Math.abs(position-clockAt(t))<.1*next.rate){
     release(session);
     session=next;
     return;
@@ -343,17 +387,23 @@ const soundtrack=(()=>{
   // captions must never follow that old song's clock.
   if(scene){playMovement();return}
   if(!score){loadScore();return}
-  switchTo(perform(seconds(t),timelineRate(),false));
+  // A pace toggle retimes the next language change. Keep the current
+  // syllable through that change, including a pause followed by resume.
+  let carry=null;
+  if(session?.parts&&!session.trial)carry=lyrics.recordingPosition(session.parts,context.currentTime+startDelay);
+  else if(pausedScore?.point===t&&(pausedScore.paced!==reading||pausedScore.rate!==timelineRate()||pausedScore.continued))carry=pausedScore.offset;
+  pausedScore=null;
+  switchTo(perform(clockAt(t),timelineRate(),false,carry));
  }
  function time(dt){
   // Slow downloads must not block the year slider. On arrival transport()
   // seeks to the current year, including after a drag or speed change.
   if(atlasScore&&enabled&&!score&&loading)return t;
-  if(!session||session.trial||session.movement)return pointAt(seconds(t)+dt*timelineRate());
+  if(!session||session.trial||session.movement)return positionAt(clockAt(t)+dt*timelineRate());
   const now=context.currentTime;
   lyrics.sync(session.parts,now,false);
   const elapsed=Math.max(0,now-session.start);
-  return pointAt(session.from+elapsed*session.rate);
+  return positionAt(session.from+elapsed*session.rate);
  }
  function refreshButtons(){
   $('watchTransition').disabled=$('musicStart').disabled=apply.disabled=preview.disabled=loading>0||!score;
@@ -424,14 +474,16 @@ const soundtrack=(()=>{
   stopPreview();ready();updateEnabled(true);tune.close();
   if(e.currentTarget.id==='watchTransition'){
    if(scene)situations.leave();
-   $('speed').value='1';setFollow(true);seek(pointAt(pivot-6*timelineRate()),'drag');
+   $('speed').value='1';setFollow(true);seek(positionAt(clockAt(toTime(627))-6*timelineRate()),'drag');
+   watchingTransition=true;
   }
   const fromBeginning=e.currentTarget.id==='musicStart';
   if(fromBeginning)$('speed').value='1';
   start(fromBeginning);
  };
  $('disableMusic').onclick=()=>{stopPreview();updateEnabled(false);tune.close()};
+ $('retryAudio').onclick=()=>playing?transport(true):start();
  $('speed').addEventListener('change',changeSpeed);
  updateEnabled(!!window.AudioContext);
- return {time,seconds,transport,stopPreview,updateTitle,warm,sceneStep,showVerse};
+ return {time,seconds,clockAt,changeSpeed,transport,stopPreview,updateTitle,warm,sceneStep,showVerse};
 })();

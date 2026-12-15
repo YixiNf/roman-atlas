@@ -1,4 +1,16 @@
 #tuneButton{position:relative}
+.playOptions{display:flex;align-items:center;gap:6px}
+#slowRead{gap:4px;border:1px solid #ccb28e;border-radius:4px;padding:3px 7px;color:#754630;font-size:13px}
+#slowRead svg{width:15px;height:15px}
+#slowRead:hover{background:#eee1c9}
+#slowRead[aria-pressed=true]{background:var(--ruby);color:#fff9ed;border-color:var(--ruby)}
+#retryAudio{color:var(--ruby);font-size:12px;padding:3px 6px;border:1px solid #bc9975;border-radius:4px;background:#f8eddb}
+.playOptions:has(#retryAudio:not([hidden])) #start{font-size:0;gap:0;width:27px}
+@media(max-width:760px),(max-height:555px){
+ #slowRead{font-size:12px;padding:3px 5px}
+ .playOptions:has(#retryAudio:not([hidden])) #slowRead i{display:none}
+}
+@media(max-width:355px){.playOptions:has(#retryAudio[hidden]) #start i{display:none}}
 #tuneButton.enabled{color:var(--ruby)}
 #tuneButton.enabled:after{content:'';position:absolute;right:1px;top:5px;background:var(--ruby);width:5px;height:5px;border-radius:100%}
 #tune{width:465px;max-height:92dvh}

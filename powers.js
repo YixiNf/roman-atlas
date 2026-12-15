@@ -96,15 +96,17 @@ const neighbours=(()=>{
   if(inRome(x,y))return;
   return current.find(r=>contains(r,x,y));
  }
- function names(can,reserve,text){
-  named.length=0;
+ function names(can,reserve,text,group){
+  if(group!=='others')named.length=0;
   if(!enabled()||!$('labels').checked)return;
   const used=new Set();
   const regional=(!chosenView||chosenView==='rome')&&mapYear()>=1056;
   const minArea=chosenView==='west'?175:regional?(small()?175:500):small()?430:1000;
   for(let i=current.length-1;i>=0;i--){
    const r=current[i],name=nameOf(r),area=r[3]*view.s**2;
-   if(used.has(name)||area<minArea)continue;
+   const priority=regional&&successor(r);
+   if(group!=='all'&&priority!==(group==='successors'))continue;
+   if(used.has(name)||area<(priority?45:minArea))continue;
    const size=small()?11:area>22000?16:area>6500?14:12;
    labels.font='bold '+size+'px "Songti SC","Noto Serif CJK SC",serif';
    const w=labels.measureText(name).width+10,h=size+8;
@@ -121,11 +123,11 @@ const neighbours=(()=>{
    let slot=anchors.find(p=>fits(p)&&!inRome(...p)&&contains(r,...p));
    // A small surviving territory may have only enough room for its city.
    // Keep the name nearby with a short leader, never under another label.
-   if(!slot&&regional&&successor(r)){
+   if(!slot&&priority){
     const dx=w/2+12;
-    for(const [x,y] of anchors.slice(0,2)){
-     if(!can(x-2,y-2,4,4)||inRome(x,y)||!contains(r,x,y))continue;
-     const offsets=[[-dx,0],[dx,0],[0,h],[0,-h],[-dx,h],[dx,h],[-dx,-h],[dx,-h],[0,2*h]];
+    const offsets=[[-dx,0],[dx,0],[0,h],[0,-h],[-dx,h],[dx,h],[-dx,-h],[dx,-h],[0,2*h],[0,-2*h]];
+    for(const [x,y] of anchors){
+     if(x<5||x>W-5||y<5||y>H-5||inRome(x,y)||!contains(r,x,y))continue;
      slot=offsets.map(([a,b])=>[x+a,y+b]).find(fits);
      if(!slot)continue;
      labelLeader(x,y,...slot,w,h,line);

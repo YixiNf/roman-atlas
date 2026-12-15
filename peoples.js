@@ -117,6 +117,11 @@ const peoples=(()=>{
    for(const offset of [w*.36,dx]){
     slots.push([offset,-dy],[-offset,-dy],[offset,dy],[-offset,dy]);
    }
+   // Close courts may share a single event marker. Try the narrow space
+   // between that marker and its card before dropping the second name.
+   if(!radius)for(const a of [dx,-dx,dx+9,-dx-9]){
+    slots.push([a,-h/2],[a,h/2],[a,-h],[a,h],[a,-dy-h],[a,dy+h]);
+   }
    slots.push([0,-dy-h],[0,dy+h],[-w*.36,-dy-h],[w*.36,-dy-h]);
    const slot=$('labels').checked&&view.s>=zoom&&slots.find(([a,b])=>
     can(x+a-w/2,y+b-h/2,w,h)&&!pins.some(p=>p!==pin&&Math.abs(p.x-x-a)<w/2+5&&Math.abs(p.y-y-b)<h/2+5));
@@ -152,7 +157,7 @@ const peoples=(()=>{
    color:group.color,relation:group.note,url:group.url,detail:group.radius?'查看族群史料':'查看地方史料'};
  }
  return {update,shade,draw,names,hit,select,
-  locations:()=>pins.map(p=>[p.x,p.y]),
+  locations:()=>pins.map(p=>[p.x,p.y,p.group.radius?10:20]),
   visible:()=>enabled()&&groups.length,
   hasRoutes:()=>enabled()&&routes.length,
   moving:()=>enabled()&&!reduceMotion&&routes.some(r=>year<r.arrival)};

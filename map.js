@@ -5,6 +5,41 @@ const toTime=y=>y<0?y+753:y+752;
 const toYear=t=>t<753?Math.floor(t)-753:Math.floor(t)-752;
 // At 1×, advance half a second on the original score timeline per real second.
 const timelineRate=()=>Number($('speed').value)*.5;
+let reading=false,watchingTransition=false;
+// Lengthen short gaps without changing the historical dates or song cues.
+// Each row maps between the original playhead and the reading clock. Using
+// the inverse on playback keeps the same place when the reader switches.
+function readingClock(entries,times,duration,unit=1){
+ const spans=[];
+ for(const [i,entry] of entries.entries()){
+  const at=times[i],prior=spans.at(-1);
+  if(at>=duration)break;
+  if(prior&&prior.at===at){
+   prior.budget+=unit*(2+(entry[7]||entry[1]).length/5);
+   continue;
+  }
+  const words=entry[1].length+entry[2].length;
+  const intro=i===0&&unit===1?2:0;
+  spans.push({at,budget:unit*(clamp(2+words/6,8,12)+intro)});
+ }
+ let total=0;
+ for(const [i,span] of spans.entries()){
+  const gap=(spans[i+1]?.at??duration)-span.at;
+  const length=Math.max(gap,span.budget);
+  span.start=total;span.ratio=length/gap;total+=length;
+ }
+ function forward(at){
+  if(at>=duration)return total;
+  const span=spans.findLast(s=>s.at<=at);
+  return span?span.start+(at-span.at)*span.ratio:at;
+ }
+ function inverse(time){
+  if(time>=total)return duration;
+  const span=spans.findLast(s=>s.start<=time);
+  return span?span.at+(time-span.start)/span.ratio:time;
+ }
+ return {forward,inverse,total};
+}
 const yearName=y=>(y<0?'前 ':'')+Math.abs(y)+' 年';
 const rangeName=(a,b)=>a===b?yearName(a):yearName(a).replace(' 年','')+' – '+yearName(b);
 const palette={
@@ -74,7 +109,9 @@ function automatic(){
  const side=overlay?Math.min(W*(small() ? .44 : .27),$('story').offsetWidth+22):0;
  const scale=Math.min((W-side*.88-(small()?12:40))/w,(H-(small()?30:18))/h);
  const s=scale;
- return constrain({x:x-side*.42/s,y,s});
+ // Keep the focal point below the row of view buttons on short phones.
+ const inset=portrait()?clamp((250-H)*.28,0,18):0;
+ return constrain({x:x-side*.42/s,y:y-inset/s,s});
 }
 function constrain(v){
  const s=clamp(v.s,Math.max(W/11600,H/6800),3.6),dx=Math.max(0,5800-W/(2*s)),dy=Math.max(0,3400-H/(2*s));
@@ -151,8 +188,9 @@ function cityVisible(i){
 function labelLeader(x,y,tx,ty,w,h,color){
  labels.save();labels.beginPath();labels.moveTo(x,y);
  labels.lineTo(clamp(x,tx-w/2+3,tx+w/2-3),clamp(y,ty-h/2+3,ty+h/2-3));
- labels.lineWidth=2.6;labels.strokeStyle='#fff5df';labels.stroke();
- labels.lineWidth=1;labels.strokeStyle=color;labels.stroke();labels.restore();
+ labels.globalCompositeOperation='destination-over';
+ labels.lineWidth=1;labels.strokeStyle=color;labels.stroke();
+ labels.lineWidth=2.6;labels.strokeStyle='#fff5df';labels.stroke();labels.restore();
 }
 function labelsInView(){
  clear(labels);
@@ -175,6 +213,13 @@ function labelsInView(){
   labels.strokeStyle=halo;labels.lineWidth=weight;labels.strokeText(name,0,0);labels.fillStyle=ink;labels.fillText(name,0,0);labels.restore();
  };
  const s=view.s,fs=small()?12:W>=1320?14:13;
+ // On narrow maps a single town can use up the entire space available
+ // for a successor state or a court without a recorded border.
+ const compactEast=small()&&chosenView==='rome'&&mapYear()>=1204;
+ if(compactEast){
+  peoples.names(can,reserve);
+  neighbours.names(can,reserve,text,'successors');
+ }
  const center=centerIndex(),order=[center,0,1,2,3,4,7,5,8,9,6,11,29,10,13,14,16,20,12,18,15,17,19,21,22,23,24,25,26,27];
  const shown=new Set();
  hitCities=[];
@@ -215,8 +260,8 @@ function labelsInView(){
   }
   hitCities.push({i,x,y,tx,ty,w,h});
  }
- peoples.names(can,reserve);
- neighbours.names(can,reserve,text);
+ if(!compactEast)peoples.names(can,reserve);
+ neighbours.names(can,reserve,text,compactEast?'others':'all');
  if($('labels').checked)for(const [name,px,py,angle,kind] of regions){
   if(kind===1&&s<.44||kind===4&&s<.32||kind===5&&s<.56||kind===2&&s<.124||kind===3&&s<.14)continue;
   const [x,y]=point(px,py);
@@ -276,6 +321,7 @@ function setFollow(on,key=on?'rome':''){
  chosenView=key;
  for(const btn of $('views').children)btn.setAttribute('aria-pressed',btn.dataset.view===key);
  $('follow').checked=on;$('recenter').setAttribute('aria-pressed',on);
+ showYearStories();
 }
 function manual(v,animate=false){setFollow(false);moveTo(constrain(v),animate)}
 function zoom(f,x=W/2,y=H/2,animate=false){

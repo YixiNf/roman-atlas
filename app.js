@@ -89,7 +89,8 @@ function refresh(index){
  updateRulers();
  $('period').style.color=mapYear()>=476&&mapYear()<1453?'#664075':'';
  $('date').setAttribute('aria-label','当前为'+yearName(year)+'，跳转年份');
- $('timelineDate').textContent=yearName(year);
+ $('timelineYear').textContent=yearName(year);
+ showYearStories();
  scrubber.setAttribute('aria-valuetext',yearName(year));
  $('forward').disabled=scene?scene.index===scene.story.entries.length-1:year===1453;
  $('back').disabled=scene?scene.index===0:year===-753;
@@ -102,14 +103,22 @@ function refresh(index){
  eventIdx=scene?scene.index:index;
  const [date,headline,copy,,,url,,,,,when]=list[eventIdx];
  $('headline').textContent=headline;$('copy').textContent=copy;$('eventSource').href=url;
- $('eventYear').textContent=scene?yearName(date)+when+' · '+list[eventIdx][6]:date===year?'本年大事':'此前大事　'+yearName(date);
+ if(scene){
+  const stamp=document.createElement('time'),place=document.createElement('span');
+  stamp.textContent=yearName(date)+when;
+  place.textContent=list[eventIdx][6];
+  $('eventYear').replaceChildren(stamp,place);
+ }else $('eventYear').textContent=date===year?'本年大事':'此前大事　'+yearName(date);
  $('count').textContent=eventIdx+1+' / '+list.length;
+ $('count').title=scene?'查看本篇事件':'查看通史事件';
+ $('count').setAttribute('aria-label',$('count').title+'，第 '+(eventIdx+1)+' 条，共 '+list.length+' 条');
  $('prev').disabled=eventIdx===0&&(!!scene||year===date);$('next').disabled=eventIdx===list.length-1;
  drawLegend();
 }
 function seek(value,mode='jump',index){
  const old=year;t=clamp(value,0,maxTime);year=toYear(t);
- if(mode!=='play'&&mode!=='initial')lyrics.clear();
+ if(mode!=='play'&&mode!=='initial'){lyrics.clear();watchingTransition=false}
+ if(year>=627)watchingTransition=false;
  if((old<627)!==(year<627))soundtrack.updateTitle(year);
  scrubber.value=t;elRatio.setProperty('--ratio',percent(t));
  const changed=year!==old||mode==='initial'||index!==undefined;
@@ -143,7 +152,9 @@ function seek(value,mode='jump',index){
 }
 function playState(on,choosing=false){
  playing=on;soundtrack.transport(on,choosing);playButton.innerHTML=icon(on?'pause':'play');
- playButton.title=on?'暂停':!scene&&year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
+ showYearStories();
+ const ended=scene&&scene.elapsed>=scene.story.duration;
+ playButton.title=on?'暂停':ended?'重播局势':!scene&&year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
 }
 function pause(choosing=false){cancelAnimationFrame(frame);playState(false,choosing);changedAt=-500;if(isReady)drawBoundaries(performance.now())}
 function go(y,index){pause();if(scene)situations.leave();clearTip();seek(toTime(y),'jump',index);playState(false)}
@@ -172,6 +183,17 @@ function start(fromBeginning=false){
 }
 playButton.onclick=()=>playing?pause():start();
 $('start').onclick=()=>start(true);
+function setReading(on){
+ reading=on;
+ $('slowRead').setAttribute('aria-pressed',String(reading));
+ $('slowRead').title=reading?'关闭慢读，恢复原有节奏':'慢读，自动放慢事件密集的段落';
+ if(!isReady)return;
+ notice(reading?'慢读已开启 · 密集事件自动放慢':'已恢复原有节奏');
+ if(scene)situations.showClock();
+ soundtrack.changeSpeed();
+ labelsInView();
+}
+$('slowRead').onclick=()=>setReading(!reading);
 function nudge(step){
  if(scene){situations.jump(scene.index+Math.sign(step));return}
  pause();seek(Math.floor(t)+step,'step');playState(false)
@@ -213,7 +235,7 @@ scrubber.onpointermove=e=>{
  if(e.buttons||e.pointerType!=='mouse')return;
  const box=scrubber.getBoundingClientRect();
  const cursor=clamp(e.clientX-box.left,0,box.width);
- const hover=$('hoverDate');hover.hidden=Math.abs(cursor-t/maxTime*box.width)<85;
+ const hover=$('hoverDate');hover.hidden=Math.abs(cursor-t/maxTime*box.width)<($('yearStories').hidden?85:165);
  const match=nearestStop(e.clientX);
  const value=cursor<=5?0:cursor>=box.width-5?maxTime:match??Math.round(cursor/box.width*maxTime);
  const display=toYear(value);
@@ -223,6 +245,37 @@ scrubber.onpointermove=e=>{
 };
 scrubber.onpointerleave=()=>$('hoverDate').hidden=true;
 function openDialog(id){pause(id==='storyMenu');clearTip();labelsInView();$('layers').hidden=true;$('openLayers').setAttribute('aria-expanded',false);$(id).showModal()}
+// Share the reading position without copying unrelated URL parameters.
+function positionLink(){
+ const url=new URL(location.href);
+ url.search='';url.hash='';
+ if(scene){
+  url.searchParams.set('episode',geoData.stories.indexOf(scene.story)+1);
+  url.searchParams.set('event',scene.index+1);
+ }else{
+  url.searchParams.set('year',year);
+  if(chosenEvent(year)!==eventIdx)url.searchParams.set('event',eventIdx+1);
+  if(views[chosenView])url.searchParams.set('view',chosenView);
+ }
+ if(reading)url.searchParams.set('read',1);
+ return url.href;
+}
+let noticeTimer;
+function notice(message){
+ $('mapNotice').textContent=message;
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>{$('mapNotice').textContent=''},1800);
+}
+$('copyLink').onclick=async()=>{
+ const url=positionLink(),message=scene?'已复制局势事件链接':'已复制年份链接';
+ try{
+  await navigator.clipboard.writeText(url);
+  notice(message);
+ }catch{
+  // Embedded players may not grant clipboard access.
+  $('shareURL').value=url;openDialog('shareDialog');$('shareURL').select();
+ }
+};
 $('date').onclick=()=>{
  $('eraSelect').value=year<0?-1:1;$('wantedYear').value=Math.abs(year);
  $('eraSelect').onchange();openDialog('jump');$('wantedYear').select();
@@ -262,11 +315,16 @@ document.onfullscreenchange=()=>{
  const full=!!document.fullscreenElement,b=$('full');b.innerHTML=icon(full?'exit':'full');b.title=full?'退出全屏':'全屏';b.setAttribute('aria-label',b.title);
 };
 document.onkeydown=e=>{
- if(!isReady||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches('select,input[type=checkbox]'))return;
+ if(!isReady||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]'))return;
  if(e.key==='Escape'){clearTip();layerMenu(false);labelsInView();return}
+ if(e.target.matches('select,input:not(#scrub):not(#episodeScrub)'))return;
  if(e.code==='Space'&&!e.target.closest('button,a')){e.preventDefault();playButton.click();return}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();nudge((e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1))}
- if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?-753:1453)}
+ if(e.key==='Home'||e.key==='End'){
+  e.preventDefault();
+  if(scene)situations.jump(e.key==='Home'?0:scene.story.entries.length-1);
+  else go(e.key==='Home'?-753:1453);
+ }
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing||$('storyMenu').open)pause();soundtrack.stopPreview()}});
 function resize(){
@@ -284,10 +342,15 @@ function resize(){
 }
 relief.decode().then(()=>{
  const query=new URLSearchParams(location.search);
+ if(query.get('read')==='1')setReading(true);
  const firstYear=Number(query.get('year')),preset=query.get('view');
  if(Number.isInteger(firstYear)&&firstYear!==0&&firstYear>=-753&&firstYear<=1453)t=toTime(firstYear);
  if(Object.hasOwn(views,preset))setFollow(false,preset);
  buildCatalog();resize();
+ const story=geoData.stories[Number(query.get('episode'))-1];
+ const index=Number(query.get('event')??1)-1;
+ if(story?.entries[index])situations.openEvent(story,index);
+ else if(query.has('event')&&events[index]?.[0]===firstYear)seek(t,'initial',index);
  if(year===1453)playState(false);
  new ResizeObserver(resize).observe($('field'));
  new ResizeObserver(()=>{if(isReady)labelsInView()}).observe($('lyrics'));

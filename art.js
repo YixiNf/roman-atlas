@@ -13,6 +13,7 @@ const icons={
  x:'<path d="M5 5l14 14M19 5L5 19"/>',
  plus:'<path d="M4 12h16M12 4v16"/>',minus:'<path d="M4 12h16"/>',
  pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
+ link:'<path d="m10 14 4-4M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3m-4-8 3-3a4.25 4.25 0 1 1 6 6l-3 3"/>',
  external:'<path d="M13 4h7v7M10 14L20 4M10 6H4v14h14v-6"/>',
  edit:'<path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4"/>',
  play:'<path fill="currentColor" stroke="none" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1z"/>',
