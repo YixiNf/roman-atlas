@@ -49,7 +49,10 @@
   "burgundians": "https://academic.oup.com/edited-volume/61673/chapter-abstract/548508952",
   "saxons": "https://academic.oup.com/edited-volume/61673/chapter-abstract/550497974",
   "thuringians": "https://www.vthg.de/lernen-sie-thueringen-kennen",
-  "thuringia": "https://www.landesmuseum-vorgeschichte.de/dauerausstellung/koenigsdaemmerung"
+  "thuringia": "https://www.landesmuseum-vorgeschichte.de/dauerausstellung/koenigsdaemmerung",
+  "exile": "https://www.metmuseum.org/essays/byzantium-ca-330-1453",
+  "epirus": "https://mappingeasterneurope.princeton.edu/category/historical-overviews/the-despotate-of-epirus-a-brief-overview/",
+  "rum": "https://www.iranicaonline.org/articles/saljuqs/saljuqs-iii/"
  },
  "groups": [
   [1,97,"卡马维人","#bb7026",[6.18,52.28],92,"chamavi","卡马维人早期活动在莱茵河下游以北。到塔西佗写作时，部分人已向东南进入布鲁克特里人原先居住的地区。"],
@@ -143,7 +146,12 @@
   [455,475,"图林根王国","#9b5b68",[11.16,51.01],185,"thuringia","图林根王国的核心位于今埃尔福特与魏玛之间。531 年，法兰克人击败图林根军队，王国瓦解。"],
   [-150,-114,"辛布里人","#5b5b99",[9.32,56.26],165,"cimbri","辛布里人来自日德兰半岛一带。一部分人经易北河流域南下，前 113 年到达诺里库姆。"],
   [-113,-106,"辛布里人","#5b5b99",[14.1,47.02],121,"cimbri","在诺里库姆击败罗马军队后，辛布里人转向西方，辗转进入高卢。"],
-  [-105,-102,"辛布里人和条顿人","#5b5b99",[4.8,44.14],113,"cimbri","前 105 年，联军在阿劳西奥大败罗马。后来双方分兵，条顿人从西面进军，辛布里人绕过阿尔卑斯山。"]
+  [-105,-102,"辛布里人和条顿人","#5b5b99",[4.8,44.14],113,"cimbri","前 105 年，联军在阿劳西奥大败罗马。后来双方分兵，条顿人从西面进军，辛布里人绕过阿尔卑斯山。"],
+  [1204,1205,"拉丁帝国","#93631d",[28.96539,41.0072],0,"exile","十字军占领君士坦丁堡后，鲍德温在圣索菲亚大教堂加冕。拉丁帝国以这座城市为都，直到 1261 年。"],
+  [1204,1205,"伊庇鲁斯","#925914",[20.985,39.16],0,"epirus","米海尔一世以阿尔塔为据点，在希腊西北部建立政权，与尼西亚争夺帝国的继承权。"],
+  [1204,1205,"特拉比松","#3b61ac",[39.72,41.005],0,"exile","科穆宁家族在黑海南岸建立政权。即使尼西亚军队收复君士坦丁堡，特拉比松仍由自己的皇帝统治。"],
+  [1205,1205,"尼西亚政权","#6a407f",[29.71468,40.42909],0,"exile","君士坦丁堡失守后，拉斯卡里斯家族在小亚细亚西部集结力量。尼西亚逐渐成为流亡朝廷的中心。"],
+  [1260,1304,"罗姆苏丹国","#335781",[32.49,37.87],0,"rum","1243 年战败后，罗姆苏丹向蒙古人称臣。科尼亚仍是苏丹宫廷所在地之一。这一时期的疆域图将当地画入蒙古帝国及后来的伊儿汗国。"]
  ],
  "tracks": [
   [-129,-113,-111,"#5b5b99",[9.32,56.26],[11.5,52.1],[14.1,47.02]],

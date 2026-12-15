@@ -121,7 +121,7 @@ function makeCallouts(events,local=null){
    }
    return true;
   };
-  const avoidsPins=([a,b])=>!pins.some(([px,py])=>px>a-10&&px<a+w+10&&py>b-10&&py<b+h+10);
+  const avoidsPins=([a,b])=>!pins.some(([px,py,pad=10])=>px>a-pad&&px<a+w+pad&&py>b-pad&&py<b+h+pad);
   if(!camAnim&&note.slot>=0&&fits(positions[note.slot])&&avoidsPins(positions[note.slot])&&clearPath(positions[note.slot]))return positions[note.slot];
   note.slot=positions.findIndex(p=>fits(p)&&avoidsPins(p)&&clearPath(p));
   if(note.slot<0)note.slot=positions.findIndex(p=>fits(p)&&clearPath(p));
@@ -152,7 +152,7 @@ function makeCallouts(events,local=null){
   const crowded=(small()&&order.length>=4)||(chosenView==='all'&&order.length>1);
   if(local||!playing||crowded)order.sort((a,b)=>(b.index===eventIdx)-(a.index===eventIdx));
   const points=order.map(({px,py})=>point(px,py));
-  const pins=peoples.locations();
+  const pins=peoples.locations().concat(neighbours.locations());
   const center=centerIndex();
   if($('cities').checked&&center>=0)points.push(point(cities[center][1],cities[center][2]));
   const placed=[];

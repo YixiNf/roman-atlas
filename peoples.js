@@ -6,7 +6,12 @@ const peoples=(()=>{
  const buttons=new Map();
  let groups=[],routes=[],pins=[];
  function update(){
-  const present=r=>r.a<=year&&year<=r.b;
+  // Political seats follow the dated boundary snapshot within an episode.
+  const territoryYear=mapYear();
+  const present=r=>{
+   const y=r.radius===0?territoryYear:year;
+   return r.a<=y&&y<=r.b;
+  };
   groups=geoData.peoples.filter(present);
   routes=geoData.routes.filter(present);
   for(const [group,button] of buttons){
@@ -80,8 +85,18 @@ const peoples=(()=>{
    const [x,y]=point(...group.at);
    if(x>=5&&x<=W-5&&y>=5&&y<=H-5)pins.push({group,x,y});
   }
-  const key=$('legend').querySelector('.peopleKey');
-  if(key)key.hidden=!pins.length&&!routes.length;
+  // The main view may show only a court, even if groups elsewhere are active.
+  const activity=$('legend').querySelector('.peopleKey:not(.sites)');
+  const sites=$('legend').querySelector('.sites');
+  if(activity&&sites){
+   const hideActivity=!routes.length&&!pins.some(p=>p.group.radius);
+   const hideSites=!pins.some(p=>!p.group.radius);
+   if(activity.hidden!==hideActivity||sites.hidden!==hideSites){
+    activity.hidden=hideActivity;
+    sites.hidden=hideSites;
+    labelLegend();
+   }
+  }
   for(const route of routes)trace(route);
  }
  function names(can,reserve){
@@ -107,12 +122,7 @@ const peoples=(()=>{
     can(x+a-w/2,y+b-h/2,w,h)&&!pins.some(p=>p!==pin&&Math.abs(p.x-x-a)<w/2+5&&Math.abs(p.y-y-b)<h/2+5));
    if(slot){
     const [a,b]=slot,tx=x+a,ty=y+b;
-    if(a&&b||Math.abs(b)>dy||!clear){
-     labels.beginPath();labels.moveTo(x,y);
-     labels.lineTo(clamp(x,tx-w/2+3,tx+w/2-3),clamp(y,ty-h/2+3,ty+h/2-3));
-     labels.lineWidth=2.6;labels.strokeStyle='#fff5df';labels.stroke();
-     labels.lineWidth=1;labels.strokeStyle=color;labels.stroke();
-    }
+    if(a&&b||Math.abs(b)>dy||!clear)labelLeader(x,y,tx,ty,w,h,color);
     reserve(tx-w/2,ty-h/2,w,h);
     const button=buttons.get(group);
     button.style.fontSize=size+'px';

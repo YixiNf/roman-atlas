@@ -138,6 +138,9 @@ def powers():
     records = {}
     # Endpoints are inclusive. Keep the separate German kingdom until 962.
     limits = {'(Holy Roman Empire)':(962,1453), 'Latin Empire':(1204,1260),
+              # Until the recovery of Constantinople these two are drawn
+              # with Nicaea in the Roman succession layer.
+              'Despotate of Epirus':(1261,1453), 'Empire of Trebizond':(1261,1453),
               'Ptolemaic Kingdom':(-753,-31), 'Carthage':(-753,-147),
               'Gallic Empire':(260,273),
               # Earlier activity is shown separately, without state borders.
@@ -151,7 +154,12 @@ def powers():
             feature = json.loads(line.strip().rstrip(b','))
             p = feature['properties']
             name = p['Name']
-            if p['Type']!='POLITY' or name not in names: continue
+            if p['Type']!='POLITY': continue
+            # The 1453 Ottoman outline already includes the Morea. Retain
+            # the peninsula containing Mystras from the last Roman slice.
+            if name=='Byzantine Empire' and p['ToYear']==1452:
+                name='Despotate of the Morea'
+            if name not in names: continue
             first,last = limits.get(name,(-753,1453))
             a,b = max(first,p['FromYear']),min(last,p['ToYear'])
             if a>b: continue
@@ -159,6 +167,13 @@ def powers():
             if name=='Ptolemaic Kingdom' and b<=-324: name='(Macedonian Empire)'
             shape = geometry.shape(feature['geometry'])
             if not shape.is_valid: shape=geo.make_valid(shape)
+            if name=='Despotate of the Morea':
+                shape=next(part for part in geo.get_parts(shape) if part.contains(geometry.Point(22.37,37.08)))
+                a=b=1453
+            if name=='Germiyanids':
+                # Later source slices group unrelated eastern enclaves
+                # with the western Anatolian lands around Kütahya.
+                shape=geo.union_all([part for part in geo.get_parts(shape) if part.bounds[0]<32])
             if not shape.intersects(region): continue
             g = ops.transform(project,shape.intersection(region)).buffer(0)
             if not geo.intersects(shore,g): continue
@@ -167,6 +182,8 @@ def powers():
             key = (a,b,name)
             if key in records: g = records[key].union(g)
             records[key] = g
+    ottoman = (1453,1453,'Ottoman Empire')
+    records[ottoman] = records[ottoman].difference(records[1453,1453,'Despotate of the Morea'])
     # Cliopatria groups Nepos' Dalmatia with Soissons in 476–479.
     # Only the Gallic components intersect the next Soissons outline.
     both = geo.get_parts(records[476,479,'Kingdom of Soissons'])
@@ -178,6 +195,9 @@ def powers():
     records[462,485,'Salian Franks'] = records.pop((462,489,'Salian Franks'))
     records[486,499,'Salian Franks'] = records.pop((490,499,'Salian Franks'))
     result = []
+    # Extra label positions when the camera only sees the European or
+    # Anatolian part of a much larger empire. Coordinates are projected km.
+    local_views = [geometry.box(0,-350,860,580),geometry.box(900,-280,1820,240)]
     for (a,b,name),g in sorted(records.items()):
         polygons = sorted((p for p in geo.get_parts(g) if p.geom_type=='Polygon' and p.area>60),
                           key=lambda p:-p.area)
@@ -190,6 +210,13 @@ def powers():
             mid = ops.polylabel(p,tolerance=18)
             for pt in (mid,p.representative_point()):
                 anchors.append([round(pt.x),-round(pt.y)])
+        if b>=1056 and g.area>120000:
+            for box in local_views:
+                pieces=geo.get_parts(g.intersection(box))
+                largest=max(pieces,key=lambda p:p.area,default=None)
+                if largest is None or largest.area<15000: continue
+                for pt in (ops.polylabel(largest,tolerance=18),largest.representative_point()):
+                    anchors.append([round(pt.x),-round(pt.y)])
         result.append([a,b,name,round(g.area),''.join(path(p) for p in polygons),anchors])
     raw = json.dumps(result,separators=(',',':')).encode()
     (out/'powers.gz').write_bytes(gzip.compress(raw,compresslevel=9,mtime=0))

@@ -1,4 +1,4 @@
-# 罗马疆域史 · V3
+# 罗马疆域史 · V3.1
 
 [魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
@@ -26,7 +26,7 @@
 
 「罗马主线」跟随罗马，「全景」对照各地。切换到地中海、中东、西北欧或东北欧时，时间轴继续播放。在「图层」里关闭「周边势力」，可单看罗马。
 
-选「西北欧」查看前 58 年的高卢诸部、260 年的莱茵河沿岸或 372 年的汪达尔人。菱形标出族群活动，小方块标出罗马辖区与殖民地。点名称查看详情和史料。虚线箭头示意迁徙或越境方向。
+选「西北欧」查看前 58 年的高卢诸部、260 年的莱茵河沿岸或 372 年的汪达尔人。菱形标出族群活动，小方块标出地方辖区、殖民地或政权驻地。点名称查看详情和史料。虚线箭头示意迁徙或越境方向。
 
 相邻势力用不同颜色，部分属国与纳贡方使用宗主的浅色。点色块查看疆域分期和关系来源。试试公元 1 年的毛里塔尼亚、540 年的加萨尼与拉赫姆，或 1391 年的莫斯科大公国。
 
@@ -62,6 +62,10 @@
 两个站点共用同一份静态文件，分别核对线上版本和首页内容。可查看 [GitHub Pages 版本](https://yixinf.github.io/roman-atlas/version.json) 和 [魔搭版本](https://y1skaflatten-roman-atlas.ms.show/version.json)。魔搭部署使用 GitHub Actions 密钥 `MODELSCOPE_API_TOKEN`，保留创空间原有说明和部署设置。
 
 ## 周边势力数据
+
+1204 至 1205 年，地图标出君堡陷落后[各政权的驻地](https://www.metmuseum.org/essays/byzantium-ca-330-1453)，1206 年起显示分区疆界。1261 年起，伊庇鲁斯和特拉比松转入周边势力图层，按原图分期显示。
+
+1260 至 1304 年，原图没有单列[罗姆苏丹国](https://www.iranicaonline.org/articles/saljuqs/saljuqs-iii/)的疆界，地图在科尼亚标出苏丹宫廷。1453 年的[摩里亚](https://www.ime.gr/chronos/10/en/p/pb9/pb9c.html)沿用上一期半岛轮廓。
 
 图名和常用颜色在 [powers.json](data/powers.json)，配色时对照了同期相距约 220 公里以内的疆界。[subjects.json](data/subjects.json) 依次记录起止年、附属方、宗主、关系、浅色编号与来源。年份含两端，只在双方有疆域记录的时段使用。名义臣属、册封与纳贡分别标注。
 

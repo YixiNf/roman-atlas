@@ -39,6 +39,7 @@ const neighbours=(()=>{
  const subjects=new Map();
  const enabled=()=>$('showPowers').checked;
  const nameOf=r=>powerNames[r[2]][0];
+ const successor=r=>powerNames[r[2]][2]==='successor';
  const colorOf=r=>subjects.get(r[2])?.colors??colors[r[2]];
  let current=[],leaving=[],entering=new Set(),started=-500;
  function update(animate,mapYear=year){
@@ -83,6 +84,11 @@ const neighbours=(()=>{
  const named=[];
  const contains=(r,x,y)=>border.isPointInPath(shapeOf(r),x*dpr,y*dpr,'evenodd');
  const inRome=(x,y)=>$('territory').checked&&active.some(r=>contains(r,x,y));
+ function locations(){
+  if(!enabled()||mapYear()<1261)return [];
+  // Allow for the name's height and the padding around the event bubble.
+  return current.filter(successor).map(r=>[...point(...r[5][0]),20]);
+ }
  function hit(x,y){
   if(!enabled())return;
   const label=named.find(box=>Math.abs(x-box.x)<=box.w/2&&Math.abs(y-box.y)<=box.h/2);
@@ -94,28 +100,44 @@ const neighbours=(()=>{
   named.length=0;
   if(!enabled()||!$('labels').checked)return;
   const used=new Set();
+  const regional=(!chosenView||chosenView==='rome')&&mapYear()>=1056;
+  const minArea=chosenView==='west'?175:regional?(small()?175:500):small()?430:1000;
   for(let i=current.length-1;i>=0;i--){
    const r=current[i],name=nameOf(r),area=r[3]*view.s**2;
-   if(used.has(name)||area<(chosenView==='west'?175:small()?430:1000))continue;
+   if(used.has(name)||area<minArea)continue;
    const size=small()?11:area>22000?16:area>6500?14:12;
    labels.font='bold '+size+'px "Songti SC","Noto Serif CJK SC",serif';
    const w=labels.measureText(name).width+10,h=size+8;
    const [,line]=colorOf(r);
    const anchors=r[5].map(p=>point(...p));
-   if(area>8000){
+   // A nearby city can occupy both centre points of a small principality.
+   // Try short offsets too, but keep the label centre inside its borders.
+   if(regional||area>8000){
     const [x,y]=anchors[0];
-    for(const [dx,dy] of [[0,-h],[0,h],[-w*.6,0],[w*.6,0]]){
-     anchors.push([x+dx,y+dy]);
+    if(regional)anchors.push([x,y+h*.6],[x,y-h*.6],[x-w*.3,y],[x+w*.3,y]);
+    anchors.push([x,y-h],[x,y+h],[x-w*.6,y],[x+w*.6,y]);
+   }
+   const fits=([x,y])=>can(x-w/2,y-h/2,w,h);
+   let slot=anchors.find(p=>fits(p)&&!inRome(...p)&&contains(r,...p));
+   // A small surviving territory may have only enough room for its city.
+   // Keep the name nearby with a short leader, never under another label.
+   if(!slot&&regional&&successor(r)){
+    const dx=w/2+12;
+    for(const [x,y] of anchors.slice(0,2)){
+     if(!can(x-2,y-2,4,4)||inRome(x,y)||!contains(r,x,y))continue;
+     const offsets=[[-dx,0],[dx,0],[0,h],[0,-h],[-dx,h],[dx,h],[-dx,-h],[dx,-h],[0,2*h]];
+     slot=offsets.map(([a,b])=>[x+a,y+b]).find(fits);
+     if(!slot)continue;
+     labelLeader(x,y,...slot,w,h,line);
+     break;
     }
    }
-   for(const [x,y] of anchors){
-    if(!can(x-w/2,y-h/2,w,h)||inRome(x,y)||!contains(r,x,y))continue;
-    reserve(x-w/2,y-h/2,w,h);
-    named.push({record:r,x,y,w,h});
-    text(name,x,y,line,'#fff7e5e6',3);
-    used.add(name);
-    break;
-   }
+   if(!slot)continue;
+   const [x,y]=slot;
+   reserve(x-w/2,y-h/2,w,h);
+   named.push({record:r,x,y,w,h});
+   text(name,x,y,line,'#fff7e5e6',3);
+   used.add(name);
   }
  }
  function select(r,x,y){
@@ -132,5 +154,5 @@ const neighbours=(()=>{
    detail:link?'查看关系来源':'查看疆域资料',
    url:link?.url??'https://github.com/Seshat-Global-History-Databank/cliopatria'};
  }
- return {update,draw,names,hit,select,subjects};
+ return {update,draw,names,hit,select,subjects,locations};
 })();

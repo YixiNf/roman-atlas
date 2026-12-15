@@ -39,6 +39,10 @@ function showTimeline(){
  });
  prevEra=-1;
 }
+function labelLegend(){
+ const items=[...$('legend').children].filter(item=>!item.hidden);
+ $('political').setAttribute('aria-label',yearName(year)+'，'+items.map(item=>item.textContent).join('、'));
+}
 function drawLegend(){
  let legend='';
  const sources=[],shown=new Set(),territoryYear=mapYear();
@@ -56,7 +60,10 @@ function drawLegend(){
  }
  if($('showPowers').checked){
   legend+='<span class="stat powerKey"><b></b>周边势力</span>';
-  if(peoples.visible())legend+='<span class="stat peopleKey"><b></b>族群活动'+(peoples.hasRoutes()?'<span> · 虚线示方向</span>':'')+'</span>';
+  if(peoples.visible()){
+   legend+='<span class="stat peopleKey" hidden><b></b>族群活动'+(peoples.hasRoutes()?'<span> · 虚线示方向</span>':'')+'</span>';
+   legend+='<span class="stat peopleKey sites" hidden><b></b>地方标记</span>';
+  }
   if(neighbours.subjects.size){
    const {base,colors}=neighbours.subjects.values().next().value;
    legend+='<span class="stat subjectKey"><b style="--parent:'+base+';--subject:'+colors[0]+'"></b>宗主与属国</span>';
@@ -74,7 +81,7 @@ function drawLegend(){
  }
  if(warning)legend+='<span class="limit">'+warning+'</span>';
  $('legend').innerHTML=legend;$('legend').hidden=!legend;
- $('political').setAttribute('aria-label',yearName(year)+'，'+$('legend').textContent);
+ labelLegend();
 }
 function refresh(index){
  $('year').textContent=Math.abs(year);$('ad').textContent=year<0?'公元前':'公元';

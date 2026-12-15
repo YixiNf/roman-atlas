@@ -14,6 +14,7 @@
  border-color:#71563450;width:24px;
 }
 #legend .peopleKey b{width:9px;height:9px;transform:rotate(45deg);background:#356090;border:1px solid #fffcf2;box-shadow:0 0 0 1px #385475;border-radius:1px;margin:0 2px}
+#legend .peopleKey.sites b{transform:none;background:#335781}
 #layers label:has(input:disabled){opacity:.48;cursor:default}
 #groupNames{position:absolute;inset:0;pointer-events:none}
 #groupNames button{

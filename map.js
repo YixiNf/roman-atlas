@@ -9,11 +9,12 @@ const yearName=y=>(y<0?'前 ':'')+Math.abs(y)+' 年';
 const rangeName=(a,b)=>a===b?yearName(a):yearName(a).replace(' 年','')+' – '+yearName(b);
 const palette={
  r:['#bb4032','#8b3024','罗马'],w:['#bb4032','#8b3024','西罗马'],e:['#875294','#532f6c','东罗马'],
- n:['#875294','#532f6c','尼西亚'],t:['#2f817c','#205a4f','特拉比松'],i:['#c3882e','#885417','伊庇鲁斯']
+ n:['#875294','#532f6c','尼西亚'],t:['#3b61ac','#203f72','特拉比松'],i:['#c3882e','#885417','伊庇鲁斯']
 };
 function polity(y){
  return y<-509?'罗马王政':y<-27?'罗马共和国':y<395?'罗马帝国':y<476?'东西分治':y<1204?'东罗马帝国':y<1261?'继承政权':y<1453?'东罗马帝国':'东罗马覆亡';
 }
+// After 1261 Epirus and Trebizond continue in the neighbouring powers layer.
 const recordsFor=y=>y>=1204&&y<1206?[]:borders.filter(([a,b,c])=>a<=y&&b>=y&&(y<1261||c!=='t'&&c!=='i'));
 const paths=new Map();
 function shapeOf(record){
@@ -62,6 +63,12 @@ function automatic(){
   y+=early*175;
   w=Math.max(w*1.15,1450+early*1220);
   h=Math.max(h*1.15,1120+early*720);
+  // Keep Epirus and the southern Black Sea coast in the main frame as
+  // the empire contracts. Episode close-ups have their own camera.
+  if(year>=1261){
+   w=Math.max(w,2110);
+   x=Math.max(x,1930-w/2);
+  }
  }
  const overlay=!portrait()&&W>540&&!$('story').classList.contains('compact');
  const side=overlay?Math.min(W*(small() ? .44 : .27),$('story').offsetWidth+22):0;
@@ -140,6 +147,12 @@ function cityVisible(i){
  if(i===25&&year>=-396||i===26&&year>850||i===23&&year>700||i===27&&year>=700)return false;
  if(i===9&&year<285&&view.s<.29)return false;
  return true;
+}
+function labelLeader(x,y,tx,ty,w,h,color){
+ labels.save();labels.beginPath();labels.moveTo(x,y);
+ labels.lineTo(clamp(x,tx-w/2+3,tx+w/2-3),clamp(y,ty-h/2+3,ty+h/2-3));
+ labels.lineWidth=2.6;labels.strokeStyle='#fff5df';labels.stroke();
+ labels.lineWidth=1;labels.strokeStyle=color;labels.stroke();labels.restore();
 }
 function labelsInView(){
  clear(labels);
