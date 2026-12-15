@@ -25,7 +25,7 @@ export function compileForces(track,events,ids,times,duration,project){
  const text=v=>typeof v==='string'&&v.trim().length>0;
  const units=[];
  if(!records.length)throw Error('Missing forces for '+track);
- for(const {at,side,emblem,unit,name,strength,note,path,refs,order,period,motion} of records){
+ for(const {at,side,emblem,unit,labels=[unit],name,strength,note,path,refs,order,period,motion} of records){
   const [id,year,place]=at,index=ids.indexOf(id),event=events[index];
   const fail=reason=>{throw Error('Invalid '+track+' force '+index+' '+(unit??'')+' ('+reason+')')};
   if(!event||year!==event[0]||place!==event[5])fail('event');
@@ -33,6 +33,7 @@ export function compileForces(track,events,ids,times,duration,project){
   if(start<units.at(-1)?.start)fail('ordering');
   if(units.some(row=>row.index===index&&row.name===name))fail('duplicate record');
   if(!['rome','east','ally','rival'].includes(side)||![unit,name,strength,note].every(text))fail('description');
+  if(!Array.isArray(labels)||!labels.length||!labels.every(text)||new Set(labels).size!==labels.length)fail('labels');
   if(emblem!==undefined&&!['eagle','star','tanit','cross','lion','crescent'].includes(emblem))fail('emblem');
   if(period!==undefined&&!text(period))fail('period');
   // Stagger a pursuit or a withdrawal within the same scene. These offsets
@@ -55,7 +56,7 @@ export function compileForces(track,events,ids,times,duration,project){
    return [title+(section?' · '+section:''),url];
   });
   const date=period??((year<0?'前':'')+Math.abs(year)+'年'+event[1]);
-  units.push({index,year,date,place,start,end,motion,side,emblem,unit,name,strength,note,path:points,refs:links,order});
+  units.push({index,year,date,place,start,end,motion,side,emblem,unit,labels,name,strength,note,path:points,refs:links,order});
  }
  return units;
 }

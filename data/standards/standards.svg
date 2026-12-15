@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="658" viewBox="0 0 520 329">
+<title>罗马疆域史 · 行军旗帜</title>
+<defs>
+  <!-- Every cloth fits the same spindle. Its foot is always (56,144). -->
+  <linearGradient id="raBrass" x2="0%" y2="100%">
+    <stop stop-color="#894414"/><stop offset=".17" stop-color="#ffe798"/><stop offset=".36" stop-color="#fff7c5"/>
+    <stop offset=".59" stop-color="#d59838"/><stop offset=".84" stop-color="#7c3d11"/><stop offset="1" stop-color="#efb646"/>
+  </linearGradient>
+  <linearGradient id="raThread" x1="15%" x2="70%" y2="100%">
+    <stop stop-color="#ffeb96"/><stop offset=".23" stop-color="#fff4b5"/><stop offset=".52" stop-color="#ebae47"/>
+    <stop offset=".72" stop-color="#ffdf78"/><stop offset="1" stop-color="#e5a642"/>
+  </linearGradient>
+  <linearGradient id="raOak">
+    <stop stop-color="#381807"/><stop offset=".34" stop-color="#d39a54"/><stop offset=".55" stop-color="#8b4d1c"/><stop offset="1" stop-color="#401704"/>
+  </linearGradient>
+  <radialGradient id="raBall" cx=".33" cy=".26" r=".73">
+    <stop stop-color="#fffad8"/><stop offset=".32" stop-color="#ffd668"/><stop offset=".76" stop-color="#bc7222"/><stop offset="1" stop-color="#662a09"/>
+  </radialGradient>
+  <linearGradient id="raFold" x2="1" y2=".06">
+    <stop stop-color="#240413" stop-opacity=".35"/><stop offset=".12" stop-color="#ffdaab" stop-opacity=".24"/>
+    <stop offset=".22" stop-color="#17020c" stop-opacity=".28"/><stop offset=".44" stop-color="#ffead2" stop-opacity=".07"/>
+    <stop offset=".49" stop-color="#ffdd99" stop-opacity=".14"/><stop offset=".68" stop-color="#15020c" stop-opacity=".34"/>
+    <stop offset=".9" stop-color="#ffd189" stop-opacity=".2"/><stop offset="1" stop-color="#240413" stop-opacity=".46"/>
+  </linearGradient>
+  <pattern id="raFringe" width="4" height="7" patternUnits="userSpaceOnUse">
+    <rect width="4" height="7" fill="#bc7823"/><path d="M1 0L0 7M3 0L2 6" stroke="#ffe388" stroke-width="1"/>
+  </pattern>
+  <g id="raStaff" stroke-linejoin="round" stroke="#572500" stroke-width="1.4">
+    <path d="M53 142V23H6v-5h47V8h6v10h47v5H59v119Z" fill="#fff2cc" stroke="#fff3d0" stroke-width="4"/>
+    <path d="M53 10h6v132h-6Z" fill="url(#raOak)"/>
+    <path d="M52 13h8v5h-8ZM52 122h8v5h-8Zm0 15h8v5h-8Z" fill="url(#raBrass)"/>
+    <rect x="5" y="18" width="102" height="5" rx="2" fill="url(#raBrass)"/>
+    <g fill="url(#raBall)">
+      <circle cx="6" cy="20.5" r="4.2"/><circle cx="106" cy="20.5" r="4.2"/>
+      <circle cx="56" cy="8.3" r="7" stroke="#fff3d1" stroke-width="2.8"/><circle cx="56" cy="8.3" r="7"/>
+    </g>
+    <path d="M56 2v12M50 8h12M52 4l8 8m-8 0l8-8" opacity=".86"/>
+    <circle cx="56" cy="8" r="2.5" fill="#ffefab"/>
+    <rect x="51" y="17" width="10" height="8" rx="1.5" fill="url(#raBrass)"/>
+  </g>
+  <g id="raLoops" stroke-linejoin="round">
+    <path d="M18 29V18h6v11M38 29V18h6v11M68 29V18h6v11M88 29V18h6v11" fill="currentColor" stroke="#ffdf79" stroke-width="1.5"/>
+    <path d="M19 21h4m16 0h4m26 0h4m16 0h4" stroke="#fff5da" opacity=".35"/>
+  </g>
+  <path id="raPanel" d="M12 27Q55 29 100 27L101 112Q79 115 56 113Q28 116 11 113Z"/>
+  <g id="raSilk" stroke-linejoin="round">
+    <path d="M11 111Q57 114 101 110L102 118Q76 120 56 118Q30 121 10 118Z" fill="url(#raFringe)" stroke="#723707" stroke-width="1.5"/>
+    <use href="#raPanel" fill="currentColor" stroke="#fff0cf" stroke-width="4.3"/>
+    <use href="#raPanel" fill="url(#raFold)" stroke="#56240a" stroke-width="2.1"/>
+    <use href="#raPanel" transform="translate(2.8 3.5) scale(.95)" fill="none" stroke="url(#raThread)" stroke-width="1.8"/>
+    <use href="#raPanel" transform="translate(5 6.3) scale(.91)" fill="none" stroke="#ffdc78" stroke-dasharray="1.5 1.2" stroke-width=".68"/>
+    <use href="#raLoops"/>
+  </g>
+
+  <!-- Feather groups are cut out of the silhouette so the wings still read at 30 px. -->
+  <g id="raWing" stroke-linejoin="round">
+    <path d="M53 59C40 59 37 45 29 45Q21 45 18 58Q22 54 25 54Q21 58 17 72L24 67Q20 75 16 85Q22 82 27 76Q23 86 18 94Q25 93 33 81L29 92Q38 88 41 74L40 83Q44 81 49 73L55 74Z" fill="url(#raThread)" stroke="#74330b" stroke-width="1.35"/>
+    <path d="M20 55Q29 39 38 53L44 58Q36 56 32 52Q31 60 23 62L27 55ZM45 59L41 66 39 57 34 65 33 57 28 66 30 54" fill="#fff2aa" stroke="#b26a1d" stroke-width=".94"/>
+    <path d="M18 80Q27 73 31 59M25 85Q34 75 35 62M33 84Q40 75 39 63M41 75L45 64M48 69L50 63" fill="none" stroke="#974b14" stroke-width="1.55" stroke-linecap="round"/>
+    <path d="M26 92Q35 81 36 67M32 61Q29 72 20 78M43 65L42 70" fill="none" stroke="#fff6b6" stroke-width="1.2"/>
+  </g>
+  <g id="raFoot">
+    <path d="M51 74L43 86 34 89M43 86L39 83 36 84M42 88L44 92 42 94" fill="none" stroke="#7e3810" stroke-width="5" stroke-linecap="round"/>
+    <path d="M51 74L43 86 34 89M43 86L39 83 36 84M42 88L44 92 42 94" fill="none" stroke="#ffe288" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+  <g id="raBreast" stroke-linejoin="round">
+    <path d="M52 76Q52 89 44 99L51 97 51 102 56 106 61 102 61 97 68 99Q60 86 60 76Z" fill="url(#raThread)" stroke="#773713" stroke-width="1.6"/>
+    <path d="M56 85v17m-2-16-3 11m8-11 3 11" stroke="#ad5c19" stroke-width="1.35"/>
+    <path d="M42 56L56 50 70 56Q69 68 62 76L56 86 50 77Q43 69 42 56Z" stroke="#9d5914" stroke-width="1.1" fill="url(#raThread)"/>
+    <path d="M46 58l3 7 3-6 4 9 4-9 3 6 3-7M48 66l5 7 3-5 3 5 5-7M53 74l3 5 3-5" fill="#fff0a0" stroke="#b56b23" stroke-width="1.3"/>
+    <use href="#raFoot"/><use href="#raFoot" transform="translate(112) scale(-1 1)"/>
+  </g>
+  <g id="raHead" stroke-linejoin="round">
+    <path d="M55 59Q51 53 52 49L58 52 52 44 56 44Q52 38 45 37Q40 34 33 38L31 40Q24 40 26 48Q29 43 35 45L39 46Q46 51 41 59L47 56 46 62 51 59 54 64Z" fill="url(#raThread)" stroke="#783708" stroke-width="1.45"/>
+    <path d="M28 43Q34 42 39 45L33 41M39 41Q45 42 50 47L49 44M44 46L48 53" stroke="#a3540b" stroke-width="1.3" fill="none"/>
+    <path d="M32 38Q41 34 50 40L42 39 36 40Z" fill="#ffefae"/>
+    <circle cx="36.5" cy="40" r="1.7" fill="#48200b"/>
+  </g>
+  <g id="raEagles">
+    <use href="#raWing"/><use href="#raWing" transform="translate(112) scale(-1 1)"/>
+    <use href="#raBreast"/>
+  </g>
+  <g id="ra-eagle">
+    <use href="#raSilk"/><use href="#raEagles"/>
+    <use href="#raHead" transform="translate(0 -7) scale(1.14 1.13)"/>
+  </g>
+  <g id="ra-double">
+    <use href="#raSilk"/><use href="#raEagles"/>
+    <use href="#raHead"/><use href="#raHead" transform="translate(112) scale(-1 1)"/>
+  </g>
+  <g id="ra-star">
+    <use href="#raSilk"/>
+    <path d="M56 34L64 52 81 44 74 61 92 70 74 78 82 96 64 89 56 106 48 89 30 96 38 78 20 70 38 61 31 44 48 52Z" fill="url(#raThread)" stroke="#6f3809" stroke-width="1.3"/>
+    <path d="M56 45L62 63 81 70 62 77 56 95 50 77 31 70 50 63Z" fill="#77202b" stroke="#ffefad" stroke-width="2"/>
+    <path d="M56 58L66 70 56 82 46 70Z" fill="url(#raBall)"/>
+    <path d="M56 33L91 70 56 107 21 70Z" fill="none" stroke="#fff0a1" stroke-width="1.6"/>
+    <g fill="url(#raBall)"><circle cx="25" cy="40" r="4"/><circle cx="87" cy="40" r="4"/><circle cx="25" cy="101" r="4"/><circle cx="87" cy="101" r="4"/></g>
+  </g>
+  <g id="ra-tanit">
+    <use href="#raSilk"/>
+    <g fill="url(#raThread)" stroke="#6e3609" stroke-width="1.3" stroke-linejoin="round">
+      <circle cx="56" cy="49" r="12"/>
+      <path d="M22 48L37 62H75L90 48 86 68 64 70 84 101H28L48 70 26 68Z"/>
+    </g>
+    <path d="M56 75L67 94H45Z" fill="currentColor" stroke="#fff6b0" stroke-width="2"/>
+    <path d="M46 46Q51 37 61 40M26 57L35 65H76L86 55" stroke="#fff7ce" stroke-width="2" fill="none"/>
+  </g>
+  <g id="ra-cross">
+    <use href="#raSilk"/>
+    <path d="M40 36Q56 40 72 36Q65 49 65 61Q76 61 90 54Q86 70 90 86Q78 80 65 79Q65 91 72 104Q56 100 40 104Q47 91 47 79Q34 80 22 86Q26 70 22 54Q35 61 47 61Q47 49 40 36Z" fill="#a21719" stroke="#742010" stroke-width="2"/>
+    <path d="M56 43V97M29 70H83" stroke="#ee7b4a" stroke-width="1.5"/>
+    <path d="M56 43L47 40 51 62 56 70 61 62 66 40Z" fill="#ff9560" opacity=".24"/>
+  </g>
+  <g id="ra-crescent">
+    <use href="#raSilk"/>
+    <path d="M83 44A34 34 0 1 0 83 96A28 28 0 1 1 83 44Z" fill="url(#raThread)" stroke="#7e4510" stroke-width="1.5"/>
+    <path d="M74 40A32 32 0 0 0 39 93" fill="none" stroke="#fff4bd" stroke-width="2.3"/>
+  </g>
+  <g id="ra-lion">
+    <path d="M12 106H100V125L90 119 82 126 73 118 65 125 56 119 47 125 39 118 30 126 22 119 12 125Z" fill="currentColor" stroke="#ebba66" stroke-width="2"/>
+    <use href="#raSilk"/>
+    <g stroke="#76320c" stroke-width="1.5" stroke-linejoin="round">
+      <circle cx="37" cy="57" r="15" stroke="#ffe387" stroke-width="3" fill="none"/>
+      <path d="M46 72Q48 43 91 37Q87 46 73 50L89 47Q81 57 68 59L83 58Q74 67 63 68L72 70Q60 78 46 72Z" fill="url(#raThread)"/>
+      <path d="M51 65Q57 48 80 44M51 72Q62 57 76 53" fill="none" stroke="#bc681c" stroke-width="2"/>
+      <path d="M73 76Q92 74 87 60Q85 54 91 50Q96 56 92 63Q96 84 76 83Z" fill="#ffd369"/>
+      <path d="M28 52L25 44 34 49Q42 44 49 52L51 48Q54 53 49 58L52 66 49 64 53 70Q60 73 71 68Q80 65 84 75L83 84 89 92V99H74Q73 94 79 93L70 84 66 91 69 99H55Q54 94 61 93L59 84H52L48 93 52 99H38L40 84 31 90 24 86 35 74 29 70 30 64 24 61 25 56Z" fill="url(#raThread)"/>
+      <path d="M26 57L35 58 32 63M36 52L40 54 36 55ZM41 59L37 70 44 65 43 74 50 70M70 84Q68 74 74 74" stroke="#95480e" fill="none"/>
+      <path d="M20 83L33 86 44 81V97L32 101 20 98Z" fill="#fff0b5"/>
+      <path d="M32 86V100M24 89L29 90M35 89L41 87M24 93L29 94M35 93L41 91" stroke="#8b4b22"/>
+    </g>
+  </g>
+  <g id="ra-plain" stroke-linejoin="round">
+    <path d="M12 27Q56 29 100 27L101 119 56 96 11 119Z" fill="currentColor" stroke="#fff0cf" stroke-width="4"/>
+    <path d="M12 27Q56 29 100 27L101 119 56 96 11 119Z" fill="none" stroke="#573008" stroke-width="2"/>
+    <path d="M16 31H96L97 112 56 91 15 112Z" fill="url(#raFold)" stroke="url(#raThread)" stroke-width="2"/>
+    <path d="M16 51L56 71 96 51V64L56 84 16 64Z" fill="url(#raThread)"/>
+    <use href="#raLoops"/>
+  </g>
+</defs>
+<g transform="translate(9 8)" color="#a01418"><use href="#raStaff"/><use href="#ra-eagle"/></g>
+<g transform="translate(139 8)" color="#69185c"><use href="#raStaff"/><use href="#ra-double"/></g>
+<g transform="translate(269 8)" color="#123d72"><use href="#raStaff"/><use href="#ra-star"/></g>
+<g transform="translate(399 8)" color="#07586c"><use href="#raStaff"/><use href="#ra-tanit"/></g>
+<g transform="translate(9 172)" color="#ffeed3"><use href="#raStaff"/><use href="#ra-cross"/></g>
+<g transform="translate(139 172)" color="#005143"><use href="#raStaff"/><use href="#ra-crescent"/></g>
+<g transform="translate(269 172)" color="#9d3419"><use href="#raStaff"/><use href="#ra-lion"/></g>
+<g transform="translate(399 172)" color="#11566a"><use href="#raStaff"/><use href="#ra-plain"/></g>
+</svg>

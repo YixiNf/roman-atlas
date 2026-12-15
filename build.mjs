@@ -141,10 +141,12 @@ copyFileSync('data/terrain.webp','terrain.webp');
 for(const sheet of Object.keys(JSON.parse(read('data/portraits/figures.json')))){
  copyFileSync('data/portraits/'+sheet+'.webp',sheet+'.webp');
 }
+const symbols=read('data/standards/standards.svg').match(/<defs>[\s\S]*?<\/defs>/)[0];
 const html=read('template.html')
+ .replace('<!--STANDARDS-->',()=>symbols)
  .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n'+read('powers.css')+'\n'+read('situations/style.css')+'\n'+read('situations/forces.css')+'\n'+read('situations/trails.css'))
  .replace('<!--MUSIC-->',()=>read('music/music.html'))
  .replace('/*DATA*/',()=>data)
- .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('peoples.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('situations/player.js'),read('situations/standards.js'),read('situations/forces.js'),read('situations/trails.js'),read('situations/roster.js'),read('app.js')].join('\n'));
+ .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('peoples.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('situations/player.js'),read('situations/standards.js'),read('situations/forces.js'),read('situations/route-labels.js'),read('situations/trails.js'),read('situations/roster.js'),read('app.js')].join('\n'));
 writeFileSync('index.html',html);
 console.log('Built',html.length,'chars,',borders.length,'Roman and',powers.length,'surrounding time slices,',events.length,'events,',stories.length,'episodes');

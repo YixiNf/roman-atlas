@@ -206,7 +206,10 @@ function labelsInView(){
  const overlays=blocked.slice();
  const visible=(x,y)=>!overlays.some(([a,b,c,d])=>x>a&&x<c&&y>b&&y<d);
  const pins=marches.pins(),corridor=marches.corridor();
+ marches.place(can,reserve);
+ marches.names(can,reserve,pins,corridor);
  callouts.place(can,reserve,pins,corridor);
+ for(const [x,y] of corridor)reserve(x-3,y-3,6,6);
  if(selection?.record){
   labels.save();earth(labels);
   labels.lineWidth=2/view.s;labels.strokeStyle='#fff4cd';labels.stroke(shapeOf(selection.record));
@@ -271,20 +274,13 @@ function labelsInView(){
   }
  }
  // Keep the featured city readable when an army leaves or arrives there.
- // Reserve its name off the route before laying out the moving flags.
- if($('cities').checked&&featuredCities.some(cityVisible)){
-  const first=blocked.length;
-  for(const [x,y] of pins)reserve(x-6,y-6,12,12);
-  for(const [x,y] of corridor)reserve(x-3,y-3,6,6);
-  for(const i of featuredCities)showCity(i);
-  blocked.splice(first,pins.length+corridor.length);
- }
- marches.place(can,reserve,pins,corridor);
+ if($('cities').checked)for(const i of featuredCities)showCity(i);
  if(compactEast){
   peoples.names(can,reserve);
   neighbours.names(can,reserve,text,'successors');
  }
  trails.paint();
+ trails.captions(can,reserve);
  if($('cities').checked)for(const i of order)showCity(i);
  if(!compactEast)peoples.names(can,reserve);
  neighbours.names(can,reserve,text,compactEast?'others':'all');

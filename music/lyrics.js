@@ -95,10 +95,13 @@ const lyrics=(()=>{
   const inline=legend.top<field.bottom-1&&!$('legend').hidden;
   let bottom=inline?field.bottom-legend.top+6:6;
   if(inline&&field.width>=1140&&legend.right<field.width/2-130)bottom=10;
+  if(scene&&field.height<300&&legend.right<panel.getBoundingClientRect().left-4)bottom=6;
   if(inline&&tools.width>80)bottom=Math.max(bottom,field.bottom-tools.top+6);
+  if(panel.style.bottom===bottom+'px')return;
   panel.style.bottom=bottom+'px';
+  if(isReady&&!panel.hidden)labelsInView();
  }
  const observer=new ResizeObserver(place);
- for(const id of ['field','maptools','legend'])observer.observe($(id));
+ for(const id of ['field','maptools','legend','lyrics'])observer.observe($(id));
  return {sync,show,clear,recordingPosition};
 })();

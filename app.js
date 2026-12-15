@@ -153,6 +153,7 @@ function seek(value,mode='jump',index){
  if(mode==='play'&&!camAnim)marches.advance();
 }
 function playState(on,choosing=false){
+ $('forceMarkers').classList.toggle('running',on);
  playing=on;soundtrack.transport(on,choosing);playButton.innerHTML=icon(on?'pause':'play');
  showYearStories();
  const ended=scene&&scene.elapsed>=scene.story.duration;

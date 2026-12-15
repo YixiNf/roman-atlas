@@ -41,8 +41,8 @@
 #trailList button{display:flex;gap:10px;justify-content:flex-start;width:100%;padding:12px 14px;text-align:left;border-bottom:1px solid #96754837;white-space:normal}
 #trailList button[aria-pressed=true],#trailList button:hover{background:linear-gradient(90deg,#ead9bd,#f5e9d8);box-shadow:inset 3px 0 var(--unit)}
 #trailList button.paired{box-shadow:inset 3px 0 var(--unit)}
-#trailList button canvas{position:static;flex:none;width:29px;height:29px}
-#trailList button svg{width:14px;height:14px;color:#917959;flex:none}
+#trailList .armyIcon{width:29px;height:38px}
+#trailList button svg:not(.armyIcon){width:14px;height:14px;color:#917959;flex:none}
 #trailList button span{display:grid;gap:2px;flex:1;min-width:0;color:var(--unit)}
 #trailList time{color:var(--muted);font:14px/1.4 var(--number)}
 #trailList strong{font:700 16px/1.4 var(--serif)}

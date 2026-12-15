@@ -34,13 +34,10 @@ const marches=(()=>{
   return {...now,pos:point(...now.world)};
  }
  function create(row){
-  const button=document.createElement('button');
-  button.className='unitFlag';
-  button.setAttribute('aria-haspopup','dialog');
-  button.append(standards.icon(row));
-  button.onclick=()=>roster.open(scene.story,row);
-  root.append(button);
-  return {...trail(row),button};
+  const flag=standards.mount(row,root,true);
+  flag.button.setAttribute('aria-haspopup','dialog');
+  flag.button.onclick=()=>roster.open(scene.story,row);
+  return {...trail(row),...flag};
  }
  function sync(){
   trails.sync();
@@ -72,8 +69,8 @@ const marches=(()=>{
   const all=framed.flatMap(row=>row.path);
   const [x,y]=entry.slice(3,5);
   const [l,r,t,b]=bounds([[x,y],...all]);
-  const left=offset+Math.min(65,(W-offset)*.15),right=W-Math.min(85,(W-offset)*.17);
-  const top=Math.min(H*.26,95),bottom=H-Math.min(H*.32,138);
+  const left=offset+Math.min(65,(W-offset)*.15),right=W-Math.min(small()?80:148,(W-offset)*.19);
+  const top=Math.min(H*.43,130),bottom=H-Math.min(H*.4,148);
   const sx=(right-left)/Math.max(1,r-l),sy=(bottom-top)/Math.max(1,b-t);
   const moving=framed.some(row=>row.path.length>1);
   const shortDuel=framed.filter(r=>r.path.length>1).length>=2&&Math.max(r-l,b-t)<100&&!framed.every(inCity);
@@ -115,13 +112,14 @@ const marches=(()=>{
   ctx.lineJoin=ctx.lineCap='round';
   line(ctx,points,'#fff3cfeb',past?3.8:5.2);
   line(ctx,points,color,past?1.7:2.2,past?[]:[5,5]);
+  if(past)return routeLabels.arrows(ctx,points,color);
   // One small chevron on the last long segment preserves direction when paused.
   const at=points.findLastIndex(([x,y],i)=>i&&Math.hypot(x-points[i-1][0],y-points[i-1][1])>35);
   if(at<1)return;
   const [x,y]=points[at],dx=x-points[at-1][0],dy=y-points[at-1][1];
   ctx.save();ctx.translate(x-dx*.42,y-dy*.42);ctx.rotate(Math.atan2(dy,dx));
   const arrow=[[-4,-4],[2,0],[-4,4]];
-  line(ctx,arrow,'#fff7dc',past?4:5);line(ctx,arrow,color,past?2:2.6);ctx.restore();
+  line(ctx,arrow,'#fff7dc',5);line(ctx,arrow,color,2.6);ctx.restore();
  }
  function paint(){
   clear(context);
@@ -133,52 +131,51 @@ const marches=(()=>{
    }
    for(const [i,p] of points.entries())if(row.path[i][2])dot(context,...p,3,'#fff5de',color);
   }
-  for(const {now,box} of marks)if(box)standards.pole(context,now.pos,box);
  }
- function moveFlag({button,box}){
-  button.style.transform='translate('+box[0]+'px,'+box[1]+'px)';
+ function flutter(m){
+  const {start,end,motion=[0,1],path}=m.row;
+  const fraction=(scene.elapsed-start)/(end-start)/.7;
+  m.button.classList.toggle('marching',playing&&path.length>1&&fraction>=motion[0]&&fraction<motion[1]);
  }
- function place(can,reserve,sites,samples){
+ function place(can,reserve){
   if(!marks.length)return;
   root.hidden=!!selection;
-  const size=H<260?29:small()?35:44;
-  const free=(x,y,s)=>can(x+1,y+1,s-2,s-2);
+  if(selection)return;
   for(const m of marks){
    const {row,button}=m;
    const now=location(m);
    if(m.now?.size!==now.size){
-    button.setAttribute('aria-label',[row.date,row.unit,now.size,row.name,'查看部队记录'].join('，'));
+    button.setAttribute('aria-label',[row.date,...row.labels,now.size,row.name,'查看部队记录'].join('，'));
    }
    m.now=now;
-   const [x,y]=m.origin=now.pos;
-   const visible=!selection&&x>=0&&x<=W&&y>=0&&y<=H;
-   m.box=visible&&standards.place(now.pos,size,free,playing&&!camAnim?m.box?.[3]:0);
-   button.style.visibility=m.box?'visible':'hidden';
-   if(!m.box)continue;
-   const [a,b]=m.box;
-   button.style.width=button.style.height=size+'px';
-   moveFlag(m);
-   reserve(a-3,b-3,size+6,size+6);
+   m.pos=m.origin=now.pos;
+   flutter(m);
   }
-  for(const [x,y] of sites)reserve(x-5,y-5,10,10);
-  for(const [x,y] of samples)reserve(x-3,y-3,6,6);
+  standards.layout(marks,H<260?28:small()?35:44,can,reserve);
   paint();
  }
+ function names(can,reserve,sites,samples){
+  if(!marks.length||selection)return;
+  for(const [x,y] of sites)reserve(x-5,y-5,10,10);
+  standards.names(marks,can,reserve,samples);
+ }
  function advance(){
+  if(selection)return;
   let moved=false;
   for(const m of marks){
    if(m.row.path.length===1||!m.now)continue;
    const now=location(m),dx=now.pos[0]-m.now.pos[0],dy=now.pos[1]-m.now.pos[1];
+   flutter(m);
    if(!dx&&!dy)continue;
-   if(now.size!==m.now.size||Math.hypot(now.pos[0]-m.origin[0],now.pos[1]-m.origin[1])>6){
+   if(now.size!==m.now.size||Math.hypot(now.pos[0]-m.origin[0],now.pos[1]-m.origin[1])>4){
     labelsInView();return;
    }
    if(m.box){
-    m.box[0]+=dx;m.box[1]+=dy;moveFlag(m);
+    m.box[0]+=dx;m.box[1]+=dy;standards.move(m);
    }
    moved=true;m.now=now;
   }
   if(moved)paint();
  }
- return {context,colors,sync,active:()=>framed.length>0,camera,pins,corridor,place,advance,bounds,route,line,dot,inCity,cityShore,trail,at,sample};
+ return {context,colors,sync,active:()=>framed.length>0,camera,pins,corridor,place,names,advance,bounds,route,line,dot,inCity,cityShore,trail,at,sample};
 })();

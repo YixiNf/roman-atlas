@@ -74,6 +74,9 @@ const situations=(()=>{
   scene.audioPosition=scene.elapsed=seconds;
   pause();intro.hidden=true;preview.hidden=true;
   setFollow(true);render(mode);soundtrack.showVerse();
+  // Seeking can replace a verse with one of exactly the same height.
+  // In that case ResizeObserver won't run after the map laid out without it.
+  if(!$('lyrics').hidden)labelsInView();
  }
  function jump(index,resume=false){
   const k=clamp(index,0,scene.story.times.length-1);

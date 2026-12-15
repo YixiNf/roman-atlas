@@ -11,6 +11,7 @@
 <style>/*STYLE*/</style>
 </head>
 <body>
+<svg class="flagLibrary" width="0" height="0" aria-hidden="true"><!--STANDARDS--></svg>
 <header>
  <div class="brand">
   <svg class="emblem" viewBox="0 0 64 60" aria-hidden="true">
@@ -172,6 +173,7 @@
    <div id="trailChart">
     <canvas id="trailMap" role="img" aria-label="本篇已经出现的行军路线"></canvas>
     <canvas id="trailReplay" aria-hidden="true" hidden></canvas>
+    <div id="trailFlags" aria-hidden="true"></div>
    </div>
    <div id="trailPlayer" hidden>
     <button id="trailRun"></button>
@@ -208,8 +210,12 @@
    <article id="forceArticle" tabindex="0">
     <div id="forceStamp"></div>
     <div class="unitTitle"><i id="unitFlag"></i><h3 id="unitName"></h3><strong id="unitStrength"></strong></div>
+    <div id="unitNames"></div>
     <figure id="forceFigure">
-     <canvas id="forceMap" role="img"></canvas>
+     <div id="unitChart">
+      <canvas id="forceMap" role="img"></canvas>
+      <div id="unitReplay" aria-hidden="true"></div>
+     </div>
      <button id="traceForce"><i data-icon="play"></i>演示行迹</button>
      <figcaption id="forceCaption"></figcaption>
     </figure>

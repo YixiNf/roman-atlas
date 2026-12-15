@@ -21,7 +21,7 @@ const roster=(()=>{
   filter.add(new Option(storyNumber(i)+' · '+story.name,String(i)));
   return story.forces.map(row=>{
    const label=storyNumber(i)+' · '+story.name;
-   const words=[label,row.unit,row.name,row.note,row.strength,stamp({row}),yearName(row.year),story.entries[row.index][1],
+   const words=[label,row.unit,...row.labels,row.name,row.note,row.strength,stamp({row}),yearName(row.year),story.entries[row.index][1],
     ...row.path.map(p=>p[2]),...(row.order??[]).flat()].join(' ');
    const numbers=new Set(words.match(/\b[IVX]+\b/g)??[]);
    for(const [,first,last] of words.matchAll(/\b([IVX]+)–([IVX]+)\b/g)){
@@ -35,7 +35,7 @@ const roster=(()=>{
    return {...marches.trail(row),story,i,label,words:normalize(words),numbers};
   });
  });
- let selected,results=[],site=-1,replay=0,noticeTimer;
+ let replayFlag,selected,results=[],site=-1,replay=0,noticeTimer;
  function matches(query,item){
   const digits=query.match(/^第?(\d{1,2}|[IVX]+|[一二三四五六七八九十]{1,3})(?:军团)?$/);
   if(!digits)return item.words.includes(query);
@@ -60,7 +60,7 @@ const roster=(()=>{
    const {row}=item,btn=element('button'),text=element('span');
    btn.style.setProperty('--unit',marches.colors[row.side]);
    btn.title=item.label+' · '+row.name;
-   text.append(element('small',stamp(item)),element('b',row.unit));
+   text.append(element('small',stamp(item)),element('b',row.labels.join('\n')));
    btn.append(standards.icon(row),text);
    btn.onclick=()=>{select(item);showList(false);if(!$('chooseForce').offsetWidth)return;article.focus()};
    item.button=btn;
@@ -93,6 +93,10 @@ const roster=(()=>{
   $('forceStamp').textContent=label+'　'+stamp(item);
   $('unitFlag').replaceChildren(standards.icon(row));
   $('unitName').textContent=row.name;
+  $('unitNames').textContent=row.labels.length===1&&row.name.includes(row.labels[0])?'':row.labels.join('\n');
+  $('unitReplay').replaceChildren();
+  replayFlag=standards.mount(row,$('unitReplay'));
+  replayFlag.button.classList.add('marching');
   $('unitStrength').textContent=row.strength;
   $('unitNote').textContent=row.note;
   $('unitOrder').replaceChildren(...(row.order??[]).map(([label,value,detail])=>{
@@ -130,10 +134,12 @@ const roster=(()=>{
  }
  function stopReplay(){
   cancelAnimationFrame(replay);replay=0;
+  $('unitReplay').classList.remove('running');
   $('traceForce').innerHTML=icon('play')+'演示行迹';
  }
  $('traceForce').onclick=()=>{
   if(replay){stopReplay();highlight(-1);redraw();return}
+  $('unitReplay').classList.add('running');
   const then=performance.now(),total=Math.max(3600,Math.min(9000,$('waypoints').childElementCount*1450));
   $('traceForce').innerHTML=icon('pause')+'结束演示';
   function frame(now){
@@ -155,9 +161,9 @@ const roster=(()=>{
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const [l,r,t,b]=marches.bounds(path);
   const max=city?Math.min(w/9,h/5):Math.min(w/95,h/62);
-  const scale=Math.min(max,(w-74)/Math.max(.1,r-l),(h-52)/Math.max(.1,b-t));
+  const scale=Math.min(max,(w-74)/Math.max(.1,r-l),(h-66)/Math.max(.1,b-t));
   const cx=(l+r)/2,cy=(t+b)/2;
-  const project=([x,y])=>[(x-cx)*scale+w/2,(y-cy)*scale+h/2];
+  const project=([x,y])=>[(x-cx)*scale+w/2,(y-cy)*scale+h/2+9];
   if(city)marches.cityShore(ctx,project,w,h);
   else{
    ctx.imageSmoothingQuality='medium';
@@ -167,6 +173,13 @@ const roster=(()=>{
   const sites=points.filter((_,i)=>path[i][2]);
   const labels=city?geoData.cityInset.labels:cities.filter(c=>row.year>=c[4]).map(c=>[c[1],c[2],c[0]]);
   const occupied=sites.map(([x,y])=>[x-14,y-14,x+14,y+14]);
+  replayFlag.button.hidden=fraction===undefined;
+  let pointer;
+  if(fraction!==undefined){
+   pointer=marches.sample(selected,fraction);
+   replayFlag.pos=project(pointer.world);
+   occupied.push(...standards.replay([replayFlag],w,h));
+  }
   const free=(x,y,a,b)=>x>=5&&y>=4&&x+a<=w-5&&y+b<=h-4&&
    !occupied.some(([l,t,r,bottom])=>x<r&&x+a>l&&y<bottom&&y+b>t);
   ctx.lineJoin='round';ctx.font='600 12px "Songti SC",serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -178,20 +191,17 @@ const roster=(()=>{
    ctx.fillStyle='#614934';ctx.fillText(name,a,b);
   }
   marches.route(ctx,points,color);
-  let pointer;
-  if(fraction!==undefined){
-   const {i:k,world}=marches.sample(selected,fraction);
-   pointer=project(world);
+  if(pointer){
+   const k=pointer.i;
    highlight(path.slice(0,k+1).filter(p=>p[2]).length-1);
    ctx.beginPath();
    for(let i=0;i<=k;i++)ctx.lineTo(...points[i]);
-   ctx.lineTo(...pointer);ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();
+   ctx.lineTo(...replayFlag.pos);ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();
   }
   for(const [i,[x,y]] of sites.entries()){
    marches.dot(ctx,x,y,3.6,i===0?'#fff1d6':color,i===0?color:'#fff1d6');
   }
   if(site!==-1&&!pointer)marches.dot(ctx,...sites[site],7,'#ffde8f',color);
-  if(pointer)standards.draw(ctx,[{row,pos:pointer}],w,h,occupied.slice(sites.length));
  }
  function open(story,row){
   const preferred=records.find(item=>row?item.row===row:item.story===story&&item.row.start<=(scene?.elapsed??0)&&item.row.end>(scene?.elapsed??0))

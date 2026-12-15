@@ -5,11 +5,11 @@ const trails=(()=>{
  const context=$('trailPaths').getContext('2d'),control=$('openTrails');
  const book=$('trailBook'),list=$('trailList'),chart=$('trailMap');
  const compare=$('compareTrails'),player=$('trailPlayer'),run=$('trailRun'),time=$('trailTime');
- const overlay=$('trailReplay').getContext('2d');
+ const overlay=$('trailReplay').getContext('2d'),flags=$('trailFlags');
  const ends=row=>row.path[0][2]+' → '+row.path.at(-1)[2];
  const summary=row=>[row.date,row.unit,row.strength,ends(row)].join(' · ');
  let chapter,index,stamp,enabled,seen=[],past=[],overview=[],selected,focus=[];
- let frame=0,progress=0,projectReplay,tracks=[],captionBoxes=[];
+ let frame=0,progress=0,projectReplay,tracks=[],siteLabels=[];
  function sync(){
   const on=$('showForces').checked&&$('keepTrails').checked;
   if(scene?.story===chapter&&(!scene||index===scene.index&&stamp===year&&on===enabled))return;
@@ -31,8 +31,12 @@ const trails=(()=>{
    item.points=item.row.path.map(p=>point(...p));
    line(context,item.points,'#fff0cc',3);
    line(context,item.points,colors[item.row.side],1.45);
+   routeLabels.arrows(context,item.points,colors[item.row.side]);
   }
   context.restore();
+ }
+ function captions(can,reserve){
+  routeLabels.place(context,past,W,H,can,reserve);
  }
  function hit(x,y,paths=past){
   if(paths===past&&selection)return;
@@ -58,7 +62,7 @@ const trails=(()=>{
    btn.style.setProperty('--unit',colors[row.side]);
    btn.innerHTML='<span><time></time><strong></strong><small></small></span>'+icon('right');
    btn.prepend(standards.icon(row));
-   btn.querySelector('strong').textContent=row.unit;
+   btn.querySelector('strong').textContent=row.labels.join('\n');
    btn.querySelector('time').textContent=row.date;
    btn.querySelector('small').textContent=ends(row);
    btn.onclick=()=>choose(row);
@@ -101,7 +105,7 @@ const trails=(()=>{
   for(const r of focus){
    const title=document.createElement('strong');
    title.style.color=colors[r.side];
-   title.textContent=r.date+' · '+r.unit+' · '+r.strength;
+   title.textContent=r.date+' · '+r.labels.join('、')+' · '+r.strength;
    info.append(title);
    if(focus.length===1){
     const desc=document.createElement('span');
@@ -123,10 +127,12 @@ const trails=(()=>{
  // Redraw only the moving flags on top of the static relief.
  function stop(){
   cancelAnimationFrame(frame);frame=0;
+  flags.classList.remove('running');
   run.innerHTML=progress===1?icon('restart')+'重播':icon('play')+(progress?'继续':'播放');
  }
  function play(){
   if(progress===1)progress=0;
+  flags.classList.add('running');
   const from=performance.now()-progress*9000;
   run.innerHTML=icon('pause')+'暂停';
   function tick(now){
@@ -144,10 +150,20 @@ const trails=(()=>{
   ctx.clearRect(0,0,chart.clientWidth,chart.clientHeight);
   for(const track of tracks){
    const {row,points}=track,{i,world}=marches.at(track,progress);
+   const [begin,end]=row.motion??[0,1];
+   track.button.classList.toggle('marching',progress>=begin&&progress<end);
    track.pos=projectReplay(world);
    line(ctx,[...points.slice(0,i+1),track.pos],colors[row.side],3);
   }
-  standards.draw(ctx,tracks,chart.clientWidth,chart.clientHeight,captionBoxes);
+  const occupied=standards.replay(tracks,chart.clientWidth,chart.clientHeight);
+  // The relief and route stay cached. Only redraw place names that are clear
+  // of the moving standards, without changing their anchors as troops pass.
+  ctx.font='600 13px "Songti SC",serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='#fff6e1ef';ctx.fillStyle='#543d2b';
+  for(const [x,y,dx,name] of siteLabels){
+   if(occupied.some(([l,t,r,b])=>x+dx>l&&x-dx<r&&y+10>t&&y-10<b))continue;
+   ctx.strokeText(name,x,y);ctx.fillText(name,x,y);
+  }
  }
  function redraw(){
   if(!book.open)return;
@@ -158,8 +174,9 @@ const trails=(()=>{
   const rows=selected?focus:seen;
   const [l,r,t,b]=marches.bounds(rows.flatMap(row=>row.path));
   const city=rows.every(marches.inCity);
-  const scale=Math.min(city?105:selected?40:6,Math.max(w*.6,w-66)/Math.max(1,r-l),Math.max(h*.5,h-66)/Math.max(1,b-t));
-  const project=([x,y])=>[(x-(l+r)/2)*scale+w/2,(y-(t+b)/2)*scale+h/2];
+  const extra=focus.length>1?Math.min(16,h*.08):0;
+  const scale=Math.min(city?105:selected?40:6,Math.max(w*.6,w-88)/Math.max(1,r-l),Math.max(h*.38,h-66-2*extra)/Math.max(1,b-t));
+  const project=([x,y])=>[(x-(l+r)/2)*scale+w/2,(y-(t+b)/2)*scale+h/2+extra];
   if(city)marches.cityShore(ctx,project,w,h);
   else{
    ctx.fillStyle='#a7c4c4';ctx.fillRect(0,0,w,h);
@@ -187,27 +204,36 @@ const trails=(()=>{
    }
   }
   const captions=city?geoData.cityInset.labels:cities.flatMap((c,i)=>cityVisible(i)?[[c[1],c[2],cityName(i)]]:[]);
+  flags.replaceChildren();
   const occupied=used.map(([x,y])=>[x-13,y-13,x+13,y+13]);
+  if(!selected){
+   for(const {points} of overview){
+    for(const [x,y] of [points[0],points.at(-1)])occupied.push([x-6,y-6,x+6,y+6]);
+   }
+   routeLabels.place(ctx,overview,w,h,(x,y,a,c)=>!occupied.some(([l,t,r,b])=>x<r&&x+a>l&&y<b&&y+c>t),
+    (x,y,a,c)=>occupied.push([x,y,x+a,y+c]));
+  }
   if(focus.length>1){
    // Leave space for the flags between named stops.
-   tracks=focus.map(row=>({...marches.trail(row),points:row.path.map(project)}));
+   tracks=focus.map(row=>({...marches.trail(row),...standards.mount(row,flags),points:row.path.map(project)}));
    for(const [a,c] of marches.corridor(tracks,project,w,h))occupied.push([a-11,c-11,a+11,c+11]);
   }
   ctx.font='600 13px "Songti SC",serif';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='#fff6e1ef';
-  const named=new Set(),firstLabel=occupied.length;
+  const named=new Set();
+  siteLabels=[];
   for(const [x,y,name] of [...used,...captions.map(c=>[...project(c),c[2]])]){
    if(named.has(name)||x<0||x>w||y<0||y>h)continue;
    const dx=ctx.measureText(name).width/2+4;
    const mid=clamp(x,dx+5,w-dx-5);
    for(const [a,c] of [[mid,y-25],[mid,y+25],[x+dx+16,y],[x-dx-16,y],[mid,y-38],[mid,y+38],[x,y]]){
     if(a-dx<3||a+dx>w-3||c<11||c>h-11||occupied.some(([l,t,r,b])=>a+dx>l&&a-dx<r&&c+10>t&&c-10<b))continue;
-    ctx.fillStyle='#543d2b';ctx.strokeText(name,a,c);ctx.fillText(name,a,c);
+    if(focus.length>1)siteLabels.push([a,c,dx,name]);
+    else{ctx.fillStyle='#543d2b';ctx.strokeText(name,a,c);ctx.fillText(name,a,c)}
     occupied.push([a-dx,c-11,a+dx,c+11]);named.add(name);break;
    }
   }
   if(focus.length>1){
-   captionBoxes=occupied.slice(firstLabel);
    overlay.canvas.width=chart.width;overlay.canvas.height=chart.height;
    overlay.setTransform(dpr,0,0,dpr,0,0);
    projectReplay=project;
@@ -248,5 +274,5 @@ const trails=(()=>{
   redraw();
   if(book.open&&selected)reveal(selected);
  }).observe(chart);
- return {context,sync,paint,hit,redraw,openComparison};
+ return {context,sync,paint,captions,hit,redraw,openComparison};
 })();
