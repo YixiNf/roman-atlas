@@ -156,6 +156,7 @@ function drawBoundaries(now){
    border.fillStyle=color;
    border.globalAlpha=.72;
    border.fill(path,'evenodd');
+   administration.paint(r);
    border.lineJoin='round';
    border.globalAlpha=.86;
    border.lineWidth=(2.4+1.5*(1-f))/view.s;border.strokeStyle='#ffe2b8';border.stroke(path);
@@ -200,6 +201,7 @@ function labelLeader(x,y,tx,ty,w,h,color){
 }
 function labelsInView(){
  clear(labels);
+ administration.highlight();
  peoples.draw();
  const blocked=[],reserve=(x,y,w,h)=>blocked.push([x,y,x+w,y+h]);
  const can=(x,y,w,h)=>x>7&&y>8&&x+w<W-7&&y+h<H-5&&!blocked.some(([a,b,c,d])=>x<c&&x+w>a&&y<d&&y+h>b);
@@ -289,10 +291,12 @@ function labelsInView(){
  if($('cities').checked)for(const i of order)showCity(i);
  if(!compactEast)peoples.names(can,reserve);
  neighbours.names(can,reserve,text,compactEast?'others':'all');
+ administration.names(can,reserve,text);
  if($('labels').checked)for(const [name,px,py,angle,kind] of regions){
   if(kind===1&&s<.44||kind===4&&s<.32||kind===5&&s<.56||kind===2&&s<.124||kind===3&&s<.14)continue;
   const [x,y]=point(px,py);
   if(x<0||x>W||y<0||y>H)continue;
+  if(kind>=2&&administration.replacesRegion(name,x,y))continue;
   const sea=kind<2,size=sea&&kind===0?(small()?15:19):kind===1?14:kind===3?17:kind===2?(s<.19?14:16):14;
   labels.font=(sea?'500 ':'600 ')+size+'px "Songti SC","Noto Serif CJK SC",serif';
   const spaced=[...name].join(sea&&kind===0?'    ':'  '),width=labels.measureText(spaced).width+8;
@@ -302,7 +306,7 @@ function labelsInView(){
   reserve(x-w/2-4,y-h/2-4,w+8,h+8);
   text(spaced,x,y,sea?'#234f59':'rgba(67,42,23,.86)',sea?'#c1dbd277':'#f8eac685',2,angle);
  }
- if(selection)drawTip();
+ if(selection&&!selection.district)drawTip();
 }
 function drawTip(){
  const {pos,title,url,detail}=selection,[x,y]=point(...pos),el=$('tip');
@@ -377,7 +381,7 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  const [x,y]=pos(e);
  if(!pointers.has(e.pointerId)){
-  map.style.cursor=hit(x,y)||peoples.hit(x,y)||trails.hit(x,y)||neighbours.hit(x,y)?'pointer':'grab';return
+  map.style.cursor=hit(x,y)||peoples.hit(x,y)||trails.hit(x,y)||neighbours.hit(x,y)||administration.hit(x,y)?'pointer':'grab';return
  }
  pointers.set(e.pointerId,[x,y]);
  if(!moved&&Math.hypot(x-anchor.cx,y-anchor.cy)<4)return;
@@ -401,6 +405,10 @@ map.onpointerup=map.onpointercancel=e=>{
  }else{
   const r=neighbours.hit(x,y);
   if(r)neighbours.select(r,x,y);
+  else{
+   const district=administration.hit(x,y);
+   if(district)administration.select(district);
+  }
  }
  labelsInView();
 };

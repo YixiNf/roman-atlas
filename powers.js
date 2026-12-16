@@ -45,7 +45,14 @@ const neighbours=(()=>{
  const nameOf=r=>powerNames[r[2]][0];
  const successor=r=>powerNames[r[2]][2]==='successor';
  const colorOf=r=>subjects.get(r[2])?.colors??colors[r[2]];
+ const romanClient=r=>typeof subjects.get(r[2])?.parent==='string';
  let current=[];
+ function clients(){
+  if(!enabled())return [];
+  return current.filter(romanClient).map(record=>({
+   record,name:nameOf(record),relation:subjects.get(record[2])
+  }));
+ }
  function update(at){
   current=powers.filter(([a,b])=>a<=at&&at<b).sort((a,b)=>a[3]-b[3]);
   subjects.clear();
@@ -65,6 +72,16 @@ const neighbours=(()=>{
   border.lineWidth=1.05/view.s;
   for(const r of current){
    const [fill,line]=colorOf(r),path=shapeOf(r);
+   if(romanClient(r)&&administration.enabled()){
+    // An inner broken line distinguishes client kingdoms from provinces
+    // without covering their neighbour's fill or the imperial outline.
+    border.save();border.clip(path,'evenodd');
+    border.globalAlpha=.94;
+    border.strokeStyle='#fff1cc';
+    border.lineWidth=3.7/view.s;
+    border.setLineDash([3.6/view.s,2.8/view.s]);
+    border.stroke(path);border.restore();
+   }
    border.strokeStyle=line;
    border.globalAlpha=.79;
    border.stroke(path);
@@ -149,5 +166,5 @@ const neighbours=(()=>{
    detail:link?'查看关系来源':'查看疆域资料',
    url:link?.url??'https://github.com/Seshat-Global-History-Databank/cliopatria'};
  }
- return {update,draw,names,hit,select,subjects,locations,swatch};
+ return {update,draw,names,hit,select,subjects,locations,swatch,clients};
 })();

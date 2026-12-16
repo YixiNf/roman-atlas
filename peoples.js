@@ -81,7 +81,7 @@ const peoples=(()=>{
   pins=[];
   if(!enabled())return;
   for(const group of groups){
-   if(!group.radius&&view.s<group.zoom)continue;
+   if(!group.radius&&(view.s<group.zoom||administration.replaces(group)))continue;
    const [x,y]=point(...group.at);
    if(x>=5&&x<=W-5&&y>=5&&y<=H-5)pins.push({group,x,y});
   }

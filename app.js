@@ -69,6 +69,7 @@ function drawLegend(){
    const title=r[2]==='r'?polity(territoryYear):r[2]==='n'&&territoryYear>=1261?'东罗马':name;
    legend+='<span class="stat"><b style="--fill:'+color+'cc;--stroke:'+line+'"></b>'+title+'</span>';
   }
+  legend+=administration.key();
   if(annual(year)<borders[0][0])legend+='<span class="limit">建城初期 · 城界未详</span>';
   else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
  }
@@ -151,6 +152,7 @@ function seek(value,mode='jump',index){
    changedAt=mode==='play'&&!reduceMotion?performance.now():-Infinity;
   }
   neighbours.update(at);
+  administration.update(at);
   peoples.update();
   refresh(index??(old===year?eventIdx:chosenEvent(year)));
  }
@@ -336,11 +338,13 @@ $('openLayers').onclick=()=>layerMenu($('layers').hidden);
 $('closeLayers').onclick=()=>layerMenu(false);
 document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#layers,#openLayers'))layerMenu(false);
- if(selection&&!e.target.closest('#tip,#places')){clearTip();labelsInView()}
+ if(selection&&!e.target.closest('#tip,#places,#districtKey')){clearTip();labelsInView()}
 });
 for(const input of $('layers').querySelectorAll('input[type=checkbox]'))input.onchange=()=>{
  clearTip();
  if(input.id==='follow'){setFollow(input.checked);if(input.checked)moveTo(automatic());return}
+ if(input.id==='territory')$('showDistricts').disabled=!input.checked;
+ if(['territory','showDistricts','showPowers'].includes(input.id))administration.update(datedEvent()?.[12]??annual(year));
  if(input.id==='showPowers')$('showPeoples').disabled=!input.checked;
  if(input.id==='showForces'||input.id==='keepTrails'){
   $('keepTrails').disabled=!$('showForces').checked;

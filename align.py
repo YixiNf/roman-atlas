@@ -323,6 +323,15 @@ def empire():
     parthia = 'Parthian Empire'
     persia = 'Sasanian Empire'
     armenia = 'Kingdom of Armenia'
+    # End the client fill and start direct rule in the same year. Use the
+    # local change, not the entire AD 51 outline (it includes Britain).
+    for start, base, client, site in [
+            (17, 23, 'Kingdom of Cappadocia', (35.49, 38.72)),
+            (46, 51, 'Thracian Kingdom', (24.75, 42.14))]:
+        assign(start, base, part(delta(base), *site), 'r')
+        shift(base, start, client)
+    # Agrippa I ruled Judaea between the two periods of direct rule.
+    assign(41, 44, part(delta(6), 35.23, 31.78) & source(41), 'Judea', 'r')
     # The revolt did not exclude Rome from eastern Britain until AD 68.
     assign(61, 68, part(delta(68), 1.29, 52.58), 'r')
     # Ctesiphon was taken in 116. Keep 117 as the peak reference, then

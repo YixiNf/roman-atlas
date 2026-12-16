@@ -1,4 +1,4 @@
-# 罗马疆域史 · V4.1
+# 罗马疆域史 · V5
 
 [魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
@@ -9,6 +9,20 @@
 通史显示每年最后的局面。局势细分到同年各幕，交接发生时，地图和图例一起换色。图例用「地点　原势力 → 新势力」说明归属。遇到多年空档，卡片会标明上一件大事的日期。
 
 试试在网址末尾加上 `?episode=8&event=24`，从约定撤军看到亚历山大港交接。或用 `?episode=9&event=1` 打开 1071 年 3 月，点下一幕看巴里易手。用左右方向键来回对照。
+
+## 罗马行政区
+
+红色和紫色仍表示政权。色块内以同色深浅和浅色实线划分行政区，较粗的线标出上一级边界。罗马属国用浅色底和虚线内边，随「周边势力」显示。
+
+点区块可高亮，点下方图例的区界符号可按中文、原名或治所查找并定位。放大能看到更多区名。想单看版图，可在「图层」里关闭「罗马行政区」。
+
+| 试看的年份 | 地图上的变化 |
+| --- | --- |
+| 16、17 年 | 卡帕多西亚由属国改为行省 |
+| 117 年 | 帝国行省和意大利本土十一区 |
+| 395 年 | 东西分治后的管区和下辖行省 |
+| 600 年 | 拉文纳、非洲总督区和东方诸省 |
+| 780、1025 年 | 小亚细亚军区的拆分与巴尔干的重组 |
 
 ## 军团与行迹
 
@@ -75,6 +89,7 @@
 ## 资料与配乐
 
 - 疆域取自 James Bennett 等人与 Seshat 的 [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria)，经分期、投影和简化。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- 古典行省参考哈佛 [Mapping Past Societies / Digital Atlas of Roman and Medieval Civilizations](https://darmc.harvard.edu/map-sources) 的三期地图。Matthew Polk 依据 R. J. A. Talbert 主编的《巴林顿希腊罗马世界地图集》（2000）制图。原始数据及其分期、投影、合并、重绘、汉译后的行省图层按[署名、非商业性使用、相同方式共享 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 分享。参见[数据使用说明](https://darmc.harvard.edu/data-availability)。
 - 地形与水系取自 [Natural Earth](https://www.naturalearthdata.com/)。古城坐标主要由 [Pleiades contributors](https://pleiades.stoa.org/) 提供，地名译为中文。[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 泰西封的位置参考[盖蒂地名辞典](https://www.getty.edu/vow/TGNFullDisplay?english=Y&find=7003692&nation=&place=&subjectid=6001610)。
 - 142 位人物的剪影由 ImageGen 绘制。事件与人物出处收录在地图中。
 - 通史配乐节选自 Farya Faraji 的《Sons of Mars》和《The Shadows over Me》。局势 01 至 10 选用他的作品，11 选用《欧陆风云 V · 凤凰的命运》原声中 KOP-Kören 演唱的《Byzantine Hymn No. 136》。
@@ -111,9 +126,25 @@
 
 部分地区还参考了[伊比利亚的战争进程](https://www.ign.es/web/resources/docs/IGNCnig/ANE/Capitulos/06_Historicaloverview_2024.pdf#page=15)、[塔拉科的罗马驻军](https://www.tarragona.cat/patrimoni/arxiu-municipal/memoria-democratica/publicacions/monografics/bicentenari-de-la-guerra-del-frances/recursos/centre-dinterpretacio-de-les-fortificacions-de-tarragona/interpretation-centre-of-the-fortifications-of-tarragona)、[阿德里安堡守城经过](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ammian/31%2A.html#15)、[勃艮第人的安置](https://penelope.uchicago.edu/Thayer/e/roman/texts/secondary/burlat/8%2A.html)和[波斯占领埃及的纪年](https://www.iranicaonline.org/articles/egypt-iv/)。
 
-日常构建直接读取 [timeline.gz](data/timeline.gz)。修改底图或分期规则时，安装 NumPy、Shapely 2 和 pyproj，在仓库根目录运行 `python3 align.py`，然后运行 `npm run build`。连同分期数据一起保存构建出的网页。
+日常构建直接读取 [timeline.gz](data/timeline.gz) 和 [administration.gz](data/administration.gz)。修改疆域底图或分期规则时，安装 NumPy、Shapely 2 和 pyproj，在仓库根目录依次运行以下命令。只修改区划时从第二步开始。
+
+```sh
+python3 align.py
+python3 administration/atlas.py
+npm run build
+```
 
 [transfers.json](data/transfers.json) 每行记录地点、事件编号列表、交接前后的势力。构建时核对双方在事件点的轮廓，简化的海岸线允许最多 9 公里偏差。没有明确归属变化的战役、行军和外交事件只保留相应叙事。
+
+### 行政区的分期与取舍
+
+公元前 241 年开始显示海外行省。区划随当年或当幕实际控制的色块裁切。过渡年代参考相邻分期，细界难以确定时合示诸省，资料不足的地方只保留政权底色。
+
+- [共和国与帝国前期](administration/ancient.py)以约 117 年的地图为基础，按建省、分合和撤军时间调整。属国交接另参考[卡帕多西亚](https://classics.mit.edu/Tacitus/annals.2.ii.html)、[犹太](https://resources.metmuseum.org/resources/metpublications/pdf/The_World_between_Empires_Art_and_Identity_in_the_Ancient_Middle_East.pdf#page=106)和[色雷斯](https://www.cambridge.org/core/journals/britannia/article/roman-grand-strategy-in-action-claudius-and-the-annexation-of-britain-and-thrace/95C5095ABF1FC16AE92BA32D1CFD0D36)。
+- [晚期行省和总督区](administration/late.py)采用约 303–324 年和 500 年的地图，结合[《百官志》](https://sourcebooks.web.fordham.edu/source/notitiadignitatum.asp)、[查士丁尼《新律》第 31 号](https://www.uwyo.edu/lawlib/blume-justinian/ajc-edition-2/novels/1-40/Novel%2031_Replacement.pdf)和[总督区研究](https://assets.cambridge.org/052181/7463/excerpt/0521817463_excerpt.htm)。
+- [军区与晚期辖区](administration/themes.py)按治所、山口和河谷概绘。军区制[逐渐形成](https://czasopisma.uni.lodz.pl/sceranea/article/view/25189)，地图从 680 年开始切换。地理参照包括 Cplakidas 绘制的 [780 年](https://commons.wikimedia.org/wiki/File:Asia_Minor_ca_780_AD.svg)和 [1025 年](https://commons.wikimedia.org/wiki/File:Byzantine_Empire_Themes_1025-en.svg)地图，以及 Spartan 117、G CHP、Dipa 1965 的 [950 年图](https://commons.wikimedia.org/wiki/File:Byzantine_Empire_Themata-950-en.svg)。
+
+[行省原图存档](data/darmc-provinces.gz)包含[哈佛地图服务](https://services1.arcgis.com/qN3V93cYGMKQCOxL/ArcGIS/rest/services/DARMC_Roman_World/FeatureServer)第 14、15、16 层的地理数据。重建无需联网。只有更新底图时，才需要按原编号将三层经纬度数据分别另存为 `dar14.geojson`、`dar15.geojson`、`dar16.geojson`，核对要素编号后运行 `python3 administration/atlas.py --import-darmc 原图目录`。
 
 ## 周边势力数据
 
@@ -125,4 +156,4 @@
 
 [peoples.json](data/peoples.json) 的 `groups` 依次记录展示起止年、名称、颜色、代表地点经纬度、晕染半径（公里，零表示行政标记）、来源键、说明和可选的名称显示比例。`tracks` 依次记录开始年、抵达年、最后显示年、颜色和各点经纬度。时段和路径用于展示史料中的阶段与方向，晕染范围不计入疆域。
 
-日常构建直接读取 [powers.gz](data/powers.gz) 和用于裁切晕染范围的 [activity-land.gz](data/activity-land.gz)。如需从原图重新制图，把 Cliopatria 和 Natural Earth 的陆地、湖泊压缩包分别命名为 `clio.zip`、`land-full.zip`、`lakes.zip`，放在同一目录。安装 NumPy、Shapely 2、pyproj 和 pyshp 后，依次运行 `python3 prepare.py 原图目录 powers`、`python3 align.py` 和 `npm run build`。
+日常构建直接读取 [powers.gz](data/powers.gz) 和用于裁切晕染范围的 [activity-land.gz](data/activity-land.gz)。如需从原图重新制图，把 Cliopatria 和 Natural Earth 的陆地、湖泊压缩包分别命名为 `clio.zip`、`land-full.zip`、`lakes.zip`，放在同一目录。安装 NumPy、Shapely 2、pyproj 和 pyshp 后，运行 `python3 prepare.py 原图目录 powers`，再执行「疆域分期」中的三步。

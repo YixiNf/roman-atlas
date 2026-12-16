@@ -1,0 +1,27 @@
+#districtKey{font-size:inherit;gap:5px;color:#67432c}
+#districtKey:hover{color:var(--ruby);text-decoration:underline;text-underline-offset:3px}
+#districtKey b{background:linear-gradient(110deg,#fff3 0 39%,#62334088 40% 45%,#ffecc1 46% 53%,#62334088 54% 59%,#3212241f 60%),var(--district);border-color:#63342480}
+#districtKey svg{width:12px;height:12px;margin-left:-4px}
+#legend.handover>#districtKey{display:flex}
+#districtKey.selected{color:#772b22;font-weight:600}
+#districtList{width:470px;overflow:hidden}
+#districtList[open]{display:flex;flex-direction:column}
+#districtList .row>div{display:flex;align-items:baseline;gap:12px}
+#districtDate{font-size:13px;color:var(--muted)}
+#districtQuery{flex:none;padding:9px 12px;margin:14px 20px 5px;border:1px solid var(--edge);border-radius:4px;background:#fffef8;min-width:0}
+#districtItems{padding:9px 20px 20px;overflow:auto;overscroll-behavior:contain;min-height:75px;height:min(440px,55dvh)}
+#districtItems h3{margin:12px 0 4px;font-size:15px;color:#77442b;letter-spacing:1px}
+#districtItems h3:first-child{margin-top:2px}
+#districtItems>div{display:flex;align-items:center;gap:12px;border-bottom:1px solid #d6c9b285}
+#districtItems button{min-width:0;flex:1;display:grid;justify-content:start;gap:2px;padding:8px 3px;white-space:normal;text-align:left}
+#districtItems button:hover{background:#f3eadb}
+#districtItems small,#districtItems a{font-size:12px;color:var(--muted)}
+#districtItems a{flex:none}
+@media(max-width:760px){
+ #districtKey>span{overflow:hidden;text-overflow:ellipsis;max-width:8em}
+ #districtQuery{font-size:16px}
+}
+@media(max-width:490px),(max-height:555px){
+ #legend.handover #districtKey:not(.selected) span{display:none}
+ #legend.handover #districtKey:not(.selected){min-height:18px}
+}

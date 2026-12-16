@@ -1,3 +1,4 @@
+import {divisions} from './administration/build.mjs';
 import {territories} from './territories.mjs';
 import {regnalData} from './regnal-data.mjs';
 import {cityInset,compileForces} from './situations/forces.mjs';
@@ -88,6 +89,7 @@ const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin
  return {name,track,recording,latin,acts,times,entries,ids,forces,title,artist,source,lyricSource,translationSource,duration,verses,quietIntro,quietTail};
 });
 const {borders,powers,yearly}=territories(events,stories,powerId);
+const districts=divisions(borders);
 const subjects=JSON.parse(read('data/subjects.json')).map(([a,b,child,parent,...details])=>
  [a,b,powerId(child),parent==='r'||parent==='e'?parent:powerId(parent),...details]);
 // Share repeated rings across years, and repeated coastline fragments across rings.
@@ -103,7 +105,7 @@ const outlines=[...rings.keys()].map(ring=>ring.split(/(?<=0 )/).map(part=>inter
 const packed=JSON.stringify([[...parts.keys()],outlines,eras]);
 const terrain=readFileSync('data/overview.webp').toString('base64');
 const {css,rulers}=regnalData();
-const data='const geoData='+JSON.stringify({cities,events,stories,yearly,regions,graticule,rulers,terrain,subjects,peoples,routes,activityLand,cityInset:cityInset(activityPoint),powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
+const data='const geoData='+JSON.stringify({cities,events,stories,yearly,regions,graticule,rulers,terrain,subjects,districts,peoples,routes,activityLand,cityInset:cityInset(activityPoint),powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
 (([parts,rings,eras])=>{
  const outlines=rings.map(r=>r.map(i=>parts[i]).join(''));
  const records=eras.map(([a,b,c,d,path,...extra])=>[a,b,c,d,path.map(i=>outlines[i]).join(''),...extra]);
@@ -117,9 +119,9 @@ for(const sheet of Object.keys(JSON.parse(read('data/portraits/figures.json'))))
 const symbols=read('data/standards/standards.svg').match(/<defs>[\s\S]*?<\/defs>/)[0];
 const html=read('template.html')
  .replace('<!--STANDARDS-->',()=>symbols)
- .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n'+read('powers.css')+'\n'+read('situations/style.css')+'\n'+read('situations/forces.css')+'\n'+read('situations/trails.css'))
+ .replace('/*STYLE*/',()=>read('style.css')+read('rulers.css')+css+read('music/music.css')+'\n'+read('music/lyrics.css')+'\n'+read('events.css')+'\n'+read('powers.css')+'\n'+read('administration/style.css')+'\n'+read('situations/style.css')+'\n'+read('situations/forces.css')+'\n'+read('situations/trails.css'))
  .replace('<!--MUSIC-->',()=>read('music/music.html'))
  .replace('/*DATA*/',()=>data)
- .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('peoples.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('situations/player.js'),read('situations/standards.js'),read('situations/forces.js'),read('situations/route-labels.js'),read('situations/trails.js'),read('situations/roster.js'),read('app.js')].join('\n'));
+ .replace('/*CODE*/',()=>[read('art.js'),read('map.js'),read('powers.js'),read('administration/layer.js'),read('peoples.js'),read('rulers.js'),'const atlasScore=null;',read('music/lyrics.js'),read('music/music.js'),read('events.js'),read('situations/player.js'),read('situations/standards.js'),read('situations/forces.js'),read('situations/route-labels.js'),read('situations/trails.js'),read('situations/roster.js'),read('app.js')].join('\n'));
 writeFileSync('index.html',html);
 console.log('Built',html.length,'chars,',borders.length,'Roman and',powers.length,'surrounding time slices,',events.length,'events,',stories.length,'episodes');
