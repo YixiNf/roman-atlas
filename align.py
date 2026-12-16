@@ -295,14 +295,43 @@ def republic():
     # Pydna ends the monarchy. The four districts are not yet a province.
     shift(-164, -168, 'Antigonid Macedonia')
     macedonia = delta(-144) & source(-164, greece)
+    # The Macedonian province precedes the sack of Corinth. Keep the
+    # southern Greek cities out until the second settlement.
+    north = macedonia & region((20.1, 42.5), (20.4, 40.36), (21.35, 40.02),
+                               (22.65, 39.96), (24.32, 40.3), (24.8, 42.7))
+    assign(-148, -146, north, 'r', greece)
     assign(-146, -144, macedonia, 'r', greece)
     assign(-146, -144, part(delta(-144), 10.1, 36.8), 'r', 'Kingdom of Numidia')
-    # Attalus's bequest was contested until 129 BCE.
-    assign(-129, -126, part(delta(-126), 27.2, 39.1) - source(-129, greece), 'r')
+    # After the Rhodian withdrawal the towns of Caria were not yet a
+    # Roman province. The new Asian administration follows Attalus's
+    # bequest and the defeat of Aristonicus in 129 BCE.
+    assign(-164, -129, part(delta(-164), 28.65, 37.15), None, 'r')
+    province = part(delta(-126), 27.2, 39.1)
+    assign(-129, -126, province - source(-129, greece), 'r')
     shift(-126, -129, 'Kingdom of Pergamon')
+    # Nicaea, on the south side of the Bithynian frontier in the base
+    # drawing, did not pass to Rome with Pergamon. Leave the separate
+    # Pontic occupation intact and join Asia's actual frontier at the lake.
+    nicaea = province & region((29.41, 40.65), (29.18, 40.24), (30.58, 40.04),
+                               (30.75, 40.31), (29.95, 40.68))
+    for a, b in [(-188, -87), (-77, -74)]:
+        assign(a, b, nicaea, 'Kingdom of Bithynia', 'r', 'Kingdom of Pergamon')
     southern = part(delta(-110), 3.0, 43.18)
     assign(-120, -118, southern & region((3.8, 42.6), (4, 45), (9, 45), (9, 42)), 'r', greece)
     assign(-118, -110, southern, 'r', greece)
+    # The -91 change also includes a distant strip along the Syrtes.
+    # Keep the bequest to the territory of Cyrene east of that gulf.
+    cyrene = delta(-91) & region((18.85, 29.54), (19, 33.4), (25.1, 33.4), (25, 29.54))
+    assign(-96, -91, cyrene, 'r', 'Ptolemaic Kingdom')
+    crete = part(delta(-66), 24.96, 35.06)
+    assign(-67, -66, crete, 'r', greece)
+    # Nicomedes' bequest, and Cyprus under the two administrations.
+    # The royal and provincial sheets differ along the coast. Taking
+    # just their intersection leaves a spurious kingdom after the bequest.
+    bithynia = source(-74, 'Kingdom of Bithynia')
+    assign(-74, -66, bithynia, 'r', 'Kingdom of Bithynia')
+    cyprus = part(delta(-50), 33.4, 35.1)
+    assign(-58, -50, cyprus, 'r', 'Ptolemaic Kingdom')
     assign(-64, -63, delta(-63) & source(-64, 'Seleucid Empire'), 'r')
     shift(-63, -64, 'Seleucid Empire')
     # Gaul: do not take the entire later outline (including Cyprus) at
@@ -315,8 +344,21 @@ def republic():
     # Antony's eastern provinces belonged to a Roman faction, not Egypt.
     shift(-31, -30, 'Ptolemaic Kingdom')
     assign(-31, -30, source(-36) - source(-31), 'r', 'Ptolemaic Kingdom')
+    assign(-47, -30, cyprus, 'Ptolemaic Kingdom', 'r')
     egypt = part(delta(-27), 30.3, 30.6) - source(-30, 'Nabataeans')
     assign(-30, -27, egypt, 'r')
+    # The Arabian expedition did not create Arabia Petraea. The same
+    # Nabataean territory is present on both sides of this short gap.
+    nabataea = source(-27, 'Nabataeans') & source(-19, 'Nabataeans')
+    assign(-25, -19, nabataea, 'Nabataeans', 'r')
+    alps = delta(-14) & region((7, 49.2), (8.7, 46.12), (12, 46.22), (16.8, 45.5), (17, 49))
+    assign(-15, -14, alps, 'r')
+    # The Lycian League retained its own institutions until annexation
+    # by Claudius. Use the same stretch of mainland on both sides of 43.
+    lycia = source(43) & region((28.64, 36.51), (28.78, 36.96), (29.31, 37.42),
+                                 (29.99, 37.19), (30.57, 36.77), (30.57, 35.96), (28.64, 36))
+    assign(-167, 43, part(lycia, 29.32, 36.32), 'Lycian League', 'r',
+           'Kingdom of Pergamon', 'Kingdom of Pontus', 'Ptolemaic Kingdom')
 
 
 def empire():
@@ -331,9 +373,13 @@ def empire():
         assign(start, base, part(delta(base), *site), 'r')
         shift(base, start, client)
     # Agrippa I ruled Judaea between the two periods of direct rule.
+    assign(-37, 6, source(-37, 'Judea'), None, 'r')
     assign(41, 44, part(delta(6), 35.23, 31.78) & source(41), 'Judea', 'r')
     # The revolt did not exclude Rome from eastern Britain until AD 68.
     assign(61, 68, part(delta(68), 1.29, 52.58), 'r')
+    # At Rhandeia both sides recognised an Arsacid king. Stop the
+    # occupation fill there instead of carrying it into Nero's last year.
+    assign(63, 68, part(delta(68, armenia), 42.7, 40.04), armenia, 'r', parthia)
     # Ctesiphon was taken in 116. Keep 117 as the peak reference, then
     # restore the eastern frontier without dropping Dacia in 118.
     downstream = part(delta(117), 44.58, 33.09)
@@ -347,8 +393,9 @@ def empire():
     # Distinguish raids on Ctesiphon from the northern province of
     # Mesopotamia. Trace the northern frontier from the adjacent periods.
     lower = part(delta(197), 44.58, 33.09)
-    for a, b in [(166, 184), (199, 207)]:
+    for a, b in [(166, 184), (197, 198), (199, 207)]:
         assign(a, b, lower, parthia, 'r')
+    assign(284, 287, part(delta(283), 44.58, 33.09), persia, 'r')
     upper = delta(215) | (source(287) & region((39.2, 36), (40.9, 35.8),
                                              (41.75, 36.4), (41.65, 37.3), (39.3, 37.8)))
     assign(198, 215, upper, 'r', parthia)
@@ -438,6 +485,9 @@ def west():
                                 (10.7, 35.14), (11.7, 35.8), (11.6, 37.8))
     assign(439, 442, capital, vandal, 'w')
     assign(442, 443, carthage, vandal, 'w')
+    shift(410, 'pro-patria-mori:5', 'w')
+    for start, scene in [(435, 9), (439, 10), (442, 11)]:
+        shift(start, 'pro-patria-mori:' + str(scene), 'w', vandal)
     # Attila's withdrawal: end the occupation in the year of each incursion.
     rhine = part(source(450, 'w') - source(451, 'w'), 6.18, 49.11)
     assign('pro-patria-mori:14', 452, rhine, 'w', huns)
@@ -475,10 +525,17 @@ def west():
     assign('belisarius:16', 553, lazio, 'e', goth)
     assign(553, 555, samnium | lazio, 'e', goth)
     assign(554, 555, part(delta(555, 'e'), -3.6, 37.56), 'e', 'Visigothic Kingdom')
+    # Align the first annexation of each year to its own scene. The
+    # December entry into Rome remains separate from Naples in November.
+    for start, scene in [(534, 7), (535, 8), (536, 9), (540, 12), (546, 13), (547, 14)]:
+        shift(start, 'belisarius:' + str(scene), 'e', vandal if start == 534 else goth)
     # First Lombard settlements in Friuli, then expansion into the Po plain.
     friuli = (source(568, 'e') - source(569, 'e')) & region(
         (12.55, 46.93), (12.39, 46.0), (13.02, 45.7), (13.99, 45.87), (14, 46.6))
     assign(568, 569, friuli, 'Lombards', 'e')
+    # A brief Lombard capture did not last up to the final loss in 751.
+    ravenna = part(delta(750, 'e'), 12.2, 44.42)
+    assign(742, 750, ravenna, 'e', 'Kingdom of the Lombards')
 
 
 def east():
@@ -496,10 +553,11 @@ def east():
                             (36.7, 31.75), (35.12, 32.85), (33.08, 33.65))
     palestine = levant & region((32.22, 34.8), (36.7, 34.18), (39.5, 33.6),
                                 (37.92, 29.2), (34.9, 27.9), (32.7, 31.2))
-    for y, land in [(612, coast), (613, syria), (614, palestine)]:
+    for y, land in [(612, coast), (613, syria), ('nineveh:4', palestine)]:
         assign(y, 617, land, persia, 'e', 'Ghassanids')
     nile = part(source(622, 'e') - source(623, 'e'), 29.9, 31.2)
-    assign(619, 623, nile, persia, 'e')
+    assign('nineveh:6', 623, nile, persia, 'e')
+    assign(629, 'nineveh:16', nile, persia, 'e')
     # The expedition of 622 landed on the Gulf of Nicomedia. Keep this
     # coastal base distinct from the Persian advance into inland Anatolia.
     gulf = levant & region((28.48, 40.25), (29.85, 40.32), (30.43, 40.61),
@@ -516,7 +574,7 @@ def east():
     interior = losses & region((35.6, 32.38), (36.32, 35.42), (38.27, 35.8),
                                (39.81, 33.3), (37.47, 30.9))
     assign(636, 638, interior, arabia, 'e')
-    assign(637, 638, losses & palestine, arabia, 'e')
+    assign('nineveh:20', 638, losses & palestine, arabia, 'e')
     # Heliopolis, the fortress of Babylon, the treaty and the evacuation
     # of Alexandria. Keep the harbour and its hinterland through 641.
     egypt = part(source(640, 'e') - source(641, 'e'), 31.23, 30.01)
@@ -524,6 +582,7 @@ def east():
                                 (31.01, 30.93), (31.14, 32.12))
     assign(641, 'nineveh:23', egypt, 'e', arabia)
     assign('nineveh:23', 642, delta_coast, 'e', arabia)
+    assign(642, 'nineveh:25', delta_coast, 'e', arabia)
     # A campaign in 647 did not end Roman rule in Carthage.
     africa = part(source(646, 'e') - source(647, 'e'), 10.3, 36.86)
     assign(647, 656, africa, 'e', arabia)
@@ -592,6 +651,10 @@ def late():
     assign(1247, 1250, europe, 'n', bulgaria, despotate, 'i', latin)
     set_period(despotate, 1246, 1250, None)
     assign(1246, 1250, port, 'n', despotate, 'i')
+    # The prince's defeat at Pelagonia preceded the surrender of Mystras
+    # in 1262. Do not delay the unrelated change on Rhodes in 1260.
+    morea = part(delta(1260, 'n'), 22.37, 37.07)
+    assign(1260, 1262, morea, 'Principality of Achaea', 'n')
     # Until the entry of the Nicaean forces, the heirs remain on the
     # main layer and the Latin capital is surrounded, not already captured.
     shift(1261, restored, latin, 'Despotate of Epirus', 'Empire of Trebizond')
@@ -606,6 +669,8 @@ def late():
     izmit = part(source(1343, 'e') - source(1344, 'e'), 29.93, 40.76)
     assign(1331, 1333, iznik, turks, 'e')
     assign(1337, 1344, izmit, turks, 'e')
+    epirus = source(1340, 'Despotate of Epirus')
+    assign(1340, 1344, epirus, 'e', 'Despotate of Epirus')
     macedonia = (source(1351, 'e') - source(1352, 'e')) & source(1352, 'Serbian Empire')
     serres = macedonia & region((22.23, 42.2), (24.9, 42.1), (24.45, 40.65),
                                (23.11, 40.82), (22.1, 41.11))

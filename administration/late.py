@@ -123,7 +123,7 @@ def western(atlas, group, rows):
 
     def put(name, native, mask, kind='行省'):
         atlas.add(395, stop, name, kind, native, mask, 'dioceses', parent=parent,
-                  court='w', required=False)
+                  court='w', required=False, minimum=350 if key in (8, 10) else 0)
 
     for key, name, native in rows:
         if key == 13:  # joined to the other half of Numidia
@@ -183,6 +183,16 @@ def armenia(atlas):
 
 def late(atlas):
     add = atlas.add
+    # Claim the urban peninsula only once. Old Byzantion belonged to
+    # Europa on the tetrarchic sheet. The new capital has its own entry.
+    add(330, 'constantinople:8', '君士坦丁堡', '首都辖区', 'Konstantinoupolis',
+        atlas.capital, 'capital', court='re', minimum=1)
+    add('constantinople:17', 'hymn-136:18', '君士坦丁堡', '首都辖区', 'Konstantinoupolis',
+        atlas.capital, 'capital', court='ne', minimum=1)
+    eastern_bank = atlas.polygon((41.25, 36.95), (43.9, 36.86), (44.26, 37.8),
+                                (42.8, 38.39), (41.33, 38.36)) - atlas.upper_mesopotamia()
+    add(299, 363, '底格里斯河东五地', '边地', 'Regiones Transtigritanae', eastern_bank,
+        'trans', court='r', note='和约涉及的五地合示，具体边界尚无定论。')
     for group, rows in VERONA.items():
         if group in ('意大利北部', '罗马近郊'):
             periods = [(297, 337, '意大利'), (337, 395, group)]
@@ -193,6 +203,10 @@ def late(atlas):
         else:
             periods = [(297, 395, group)]
         for key, name, native in rows:
+            if key == 52:
+                for a, b, land in [(297, 330, atlas.area(key)), (330, 395, atlas.area(key) - atlas.capital)]:
+                    add(a, b, name, '行省', native, land, 'tetrarchy', parent='色雷斯管区', court='r')
+                continue
             if key == 45:
                 add(297, 363, name, '行省', native, atlas.upper_mesopotamia(), 'nisibis',
                     parent='东方管区', court='r', seat='尼西比斯')
@@ -200,7 +214,7 @@ def late(atlas):
                 continue
             for start, stop, label in periods:
                 add(start, stop, name, '行省群' if key == 96 else '行省', native, [key], 'tetrarchy',
-                    parent=label + '管区', court='rwe', required=False)
+                    parent=label + '管区', court='rwe', required=False, minimum=350 if key == 10 else 0)
         if group not in EAST:
             western(atlas, group, rows)
 
@@ -212,8 +226,9 @@ def late(atlas):
                 # A sliver east of the political border is not evidence
                 # for a second Pannonia II before the transfer of Sirmium.
                 continue
-            add(395, 535, name, '行省', native, [key], 'east', parent=group + '管区',
-                court='e', required=False)
+            land = atlas.area(key) - atlas.capital if key == 146 else [key]
+            add(395, 535, name, '行省', native, land, 'east', parent=group + '管区',
+                court='e', required=False, minimum=350 if key == 131 else 0)
             stop = {'达契亚': 615, '马其顿': 680, '本都': 680, '亚细亚': 680,
                     '色雷斯': 680, '东方': 645, '埃及': 642}[group]
             if key in (144, 154, 159, 160):
@@ -222,32 +237,52 @@ def late(atlas):
                 stop = 649
             if key == 108:
                 stop = 820
-            if group == '埃及':
-                periods = [(535, 'nineveh:6'), ('nineveh:16', 642)]
+            if key in (101, 102):
+                # Libyan provinces in the diocese of Egypt did not share
+                # the Nile delta's occupation and evacuation dates.
+                periods = [(535, 643)]
+            elif group == '埃及':
+                periods = [(535, 'nineveh:6'), ('nineveh:16', 'nineveh:25')]
             elif group == '东方' and key not in (114, 121, 127, 128):
                 periods = [(535, 'nineveh:4' if key in (106, 107, 109) else 614), (629, stop)]
             else:
                 periods = [(535, stop)]
             for a, b in periods:
-                add(a, b, name, '行省', native, [key], 'east', court='e', required=False,
-                    minimum=350 if key == 104 else 0)
+                add(a, b, name, '行省', native, land, 'east', court='e', required=False,
+                    minimum=350 if key in (104, 131) else 0)
     armenia(atlas)
 
     # The exarchates were offices of the later sixth century. Reconquest
     # alone did not turn an imperial possession into an exarchate.
     italy = atlas.area(31, 35, 39, 55, 60, 67, 77, 80)
+    add('belisarius:9', 554, '意大利', '收复区', 'Italia', italy, 'sanction', court='e',
+        note='哥特战争期间的实际控制区。罗马城等地随战局数次易手。')
     add(554, 584, '意大利', '大区', 'Praefectura Italiae', italy, 'exarch', court='e', seat='拉文纳')
     add(584, 751, '拉文纳', '总督区', 'Exarchatus Italiae', italy, 'exarch', court='e', seat='拉文纳')
-    add(535, 687, '西西里', '行省', 'Sicilia', [18], 'east', court='e', seat='叙拉古')
+    naples = atlas.area(35) & atlas.polygon((13.7, 41.21), (14.48, 41.2), (15, 40.95),
+                                           (15, 39.98), (13.65, 40.04))
+    add(751, 755, '罗马', '地方辖区', 'Roma', atlas.area(35, 60, 55) - naples, 'exarch', court='e',
+        minimum=200, note='拉文纳总督区瓦解后，罗马城一带逐渐转入教宗管辖。')
+    add(751, 763, '那不勒斯', '地方辖区', 'Neapolis', naples, 'exarch', court='e',
+        minimum=200, note='拉文纳失守后，那不勒斯继续由当地公爵管理。')
+    add('belisarius:8', 687, '西西里', '行省', 'Sicilia', [18], 'east', court='e', seat='叙拉古')
     add(554, 625, '西班牙', '行省', 'Spania', [25, 48], 'exarch', court='e')
     dalmatia = atlas.area(72) - atlas.area(148, 156)
     add(536, 620, '达尔马提亚', '行省', 'Dalmatia', dalmatia, 'east', court='e')
 
-    africa = [(15, '阿非利加', 'Zeugitana'), (7, '拜占凯纳', 'Byzacena'),
-              (4, '的黎波里塔尼亚', 'Tripolitana'), ((8, 13), '努米底亚', 'Numidia'),
-              (10, '锡提菲斯毛里塔尼亚', 'Mauretania Sitifensis'),
-              (12, '凯撒里亚毛里塔尼亚', 'Mauretania Caesariensis'), ((34, 46), '撒丁', 'Sardinia')]
-    for cells, name, native in africa:
-        mask = cells if isinstance(cells, tuple) else [cells]
-        for a, b, parent in [(534, 591, '非洲大区'), (591, 698, '非洲总督区')]:
-            add(a, b, name, '行省', native, mask, 'exarch', parent=parent, court='e', required=False)
+    # Procopius places Hippo Regius and Calama in the larger sixth-century
+    # Numidia. Keep the older, narrower line on the western Roman sheet.
+    hippo = atlas.area(15) & atlas.polygon((6, 37.6), (8.45, 37.5), (8.55, 36.62),
+                                          (8.98, 36.13), (8.7, 35.52), (6, 35.25))
+    africa = [(atlas.area(15) - hippo, '阿非利加', 'Zeugitana'), ([7], '拜占凯纳', 'Byzacena'),
+              ([4], '的黎波里塔尼亚', 'Tripolitana'), (atlas.area(8, 13) | hippo, '努米底亚', 'Numidia'),
+              ([10], '锡提菲斯毛里塔尼亚', 'Mauretania Sitifensis'),
+              ([12], '凯撒里亚毛里塔尼亚', 'Mauretania Caesariensis'), ([34, 46], '撒丁', 'Sardinia')]
+    add('belisarius:5', 'belisarius:7', '迦太基', '收复区', 'Carthago', [15, 7, 13],
+        'africa', court='e', note='贝利撒留进入迦太基，汪达尔国王尚未投降。')
+    for mask, name, native in africa:
+        for a, b, parent in [('belisarius:7', 591, '非洲大区'), (591, 698, '非洲总督区')]:
+            add(a, b, name, '行省', native, mask, 'numidia' if native == 'Numidia' else 'africa',
+                parent=parent, court='e', required=False, minimum=350 if native == 'Mauretania Sitifensis' else 0)
+    add(698, 900, '撒丁', '地方辖区', 'Sardinia', [34], 'sardinia', court='e',
+        note='迦太基陷落后，撒丁仍与东罗马保持联系，地方长官逐渐独立。')

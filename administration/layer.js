@@ -1,29 +1,39 @@
 // The political layer owns the shoreline. Administrative masks can only
 // divide an existing Roman fill. No district creates an event or a pin.
 const administration=(()=>{
- const {units,frames,paths,edges,tints,sources,fringes}=geoData.districts;
+ const {units,frames,paths,edges,tints,sources,fringes,remainders}=geoData.districts;
  const enabled=()=>$('territory').checked&&$('showDistricts').checked;
  const rims=new Map();
- const areas=new Map(),lines=new Map(),lookup=new Map();
+ const areas=new Map(),lines=new Map(),pieces=new Map();
  const shape=id=>{
   if(!areas.has(id))areas.set(id,new Path2D(paths[id]));
   return areas.get(id);
  };
- const touches=(path,x,y)=>border.isPointInPath(path,x*dpr,y*dpr,'evenodd');
- const contains=(r,x,y)=>touches(shapeOf(r.owner),x,y)&&touches(shape(r.unit.path),x,y);
- const title=u=>u.name+(['本土分区','行省群','征服区','首都辖区'].includes(u.kind)?'':u.kind);
- const visible=()=>enabled()&&current.length>0;
+ const piece=row=>{
+  if(!pieces.has(row))pieces.set(row,new Path2D(row[0]));
+  return pieces.get(row);
+ };
+ const touches=(path,x,y,rule='evenodd')=>border.isPointInPath(path,x*dpr,y*dpr,rule);
+ // Administrative rings have opposite winding for holes. Use nonzero
+ // at rounded coastal joins so two touching fills cannot cancel out.
+ const inDistrict=(r,x,y)=>touches(r.outline,x,y,'nonzero');
+ const contains=(r,x,y)=>touches(shapeOf(r.owner),x,y)&&inDistrict(r,x,y);
+ const title=u=>u.name+(['本土分区','行省群'].includes(u.kind)?'':u.kind);
+ const ruler=owner=>owner[2]==='n'&&courtYear()>=1261?'东罗马':palette[owner[2]][2];
+ const visible=()=>enabled()&&active.length>0;
+ const client=record=>clients.find(c=>c.record===record);
+ let remaining=[];
  const namesInUse=new Set(),printed=new Set();
  let current=[],groups=[],layers=[],clients=[],marker='';
  // Cache the combined paths while the camera pans. Administrative rules
  // update on the same beat as the political layer, never on a separate timer.
  function update(at){
   if(!enabled()){
-   current=[];layers=[];groups=[];clients=[];namesInUse.clear();return;
+   current=[];layers=[];groups=[];clients=[];remaining=[];namesInUse.clear();return;
   }
   const owners=new Map(active.map(r=>[r[2],r]));
   clients=neighbours.clients().map(({record,name,relation})=>({
-   owner:owners.get(relation.parent),record,frame:[record[3],null,record[5]],
+   owner:owners.get(relation.parent),record,color:relation.colors[0],frame:[record[3],null,record[5]],
    unit:{name,kind:'属国',native:'',seat:'',url:relation.url}
   }));
   const list=[];
@@ -31,14 +41,17 @@ const administration=(()=>{
    const span=unit.spans.find(([a,b])=>a<=at&&at<b);
    if(!span)continue;
    const owner=owners.get(span[2]);
-   if(owner)list.push({unit,owner,frame:frames[span[3]]});
+   const frame=frames[span[3]];
+   if(owner)list.push({unit,owner,frame,seat:frame[3]?unit.seat:'',outline:shape(unit.path)});
   }
   list.sort((a,b)=>b.frame[0]-a.frame[0]);
+  marker=year<297?(list.some(r=>r.unit.kind==='行省')?'行省界':'行政区划'):year<535?'管区与行省':
+         list.some(r=>r.unit.kind==='军区')?'军区界':'行政区界';
   if(current.length===list.length&&list.every(({unit,owner,frame},i)=>
     current[i].unit===unit&&current[i].owner===owner&&current[i].frame===frame))return;
   current=list;
-  lookup.clear();namesInUse.clear();
-  const sets=new Map();
+  namesInUse.clear();
+  const sets=new Map(),lookup=new Map();
   for(const item of current){
    const {unit,owner}=item;
    lookup.set(unit.path,item);
@@ -50,16 +63,27 @@ const administration=(()=>{
    group.entries.push(item);group.area+=item.frame[0];
   }
   groups=[...sets.values()].sort((a,b)=>b.area-a.area);
-  marker=year<297?'行省界':year<535?'管区与行省':
-         current.some(r=>r.unit.kind==='军区')?'军区界':'行政区界';
+  // Fill, selection and labels share the same coastal extensions. Never
+  // mutate the base Path2D: the adjacent district can change with time.
+  remaining=[];
+  for(const row of remainders){
+   for(const [a,b,key,join] of row[3]){
+    if(at<a||at>=b)continue;
+    const item=lookup.get(join);
+    if(item?.owner[2]===key){
+     if(item.outline===shape(join))item.outline=new Path2D(item.outline);
+     item.outline.addPath(piece(row));
+    }else remaining.push([owners.get(key),row]);
+   }
+  }
   layers=[];
   for(const owner of owners.values()){
    const parts=current.filter(r=>r.owner===owner);
    if(!parts.length)continue;
    const main=new Path2D(),fine=new Path2D(),fills=[];
-   for(const {unit:{path}} of parts){
+   for(const {unit:{path},outline} of parts){
     const n=tints[path];
-    (fills[n]??=new Path2D()).addPath(shape(path));
+    (fills[n]??=new Path2D()).addPath(outline);
    }
    for(const [i,edge] of edges.entries()){
     const [a,b,path]=edge,u=lookup.get(a),v=lookup.get(b);
@@ -89,7 +113,7 @@ const administration=(()=>{
   border.globalCompositeOperation='source-atop';
   fills.forEach((path,i)=>{
    border.globalAlpha=[.15,.165,.062,.071,0][i]||0;
-   border.fillStyle=wash[i]||wash[0];border.fill(path,'evenodd');
+   border.fillStyle=wash[i]||wash[0];border.fill(path,'nonzero');
   });
   border.globalCompositeOperation='source-over';
   border.lineJoin='round';border.lineCap='round';
@@ -108,28 +132,34 @@ const administration=(()=>{
  }
  function key(){
   if(!visible())return '';
-  const color=palette[current[0].owner[2]][0];
+  const color=palette[active[0][2]][0];
   return '<button type="button" class="stat" id="districtKey" style="--district:'+color+
    '" aria-label="查看当前罗马行政区" aria-haspopup="dialog" title="查看当年区划并定位"><b></b><span>'+marker+'</span>'+icon('right')+'</button>';
+ }
+ function caption(item){
+  if(!item)return marker;
+  const {owner,unit}=item;
+  if(item.regional)return ruler(owner)+' · '+unit.name;
+  if(item.record)return '属国 · '+unit.name;
+  return (unit.parent?unit.parent+' · ':'')+title(unit);
  }
  function highlight(){
   const item=selection?.district,el=$('districtKey')?.querySelector('span');
   if(el){
-   const prefix=item?.unit.parent&&!small()?item.unit.parent+' · ':'';
-   const word=!item?marker:item.record?'属国 · '+item.unit.name:prefix+title(item.unit);
+   const word=caption(item);
    if(el.textContent!==word){
     el.textContent=word;
     el.parentElement.classList.toggle('selected',!!item);
-    el.parentElement.style.setProperty('--district',palette[(item||current[0]).owner[2]][0]);
+    el.parentElement.style.setProperty('--district',item?.color||palette[(item?.owner||active[0])[2]][0]);
     el.parentElement.setAttribute('aria-label',word+'，查看当前罗马行政区');
     labelLegend();
    }
   }
-  if(!item)return;
+  if(!item||item.regional&&!item.outline)return;
   labels.save();earth(labels);
-  const path=item.record?shapeOf(item.record):shape(item.unit.path);
+  const path=item.record?shapeOf(item.record):item.outline;
   labels.clip(shapeOf(item.record||item.owner),'evenodd');
-  labels.fillStyle='#fff0ad50';labels.fill(path,'evenodd');
+  labels.fillStyle='#fff0ad50';labels.fill(path,item.record?'evenodd':'nonzero');
   labels.lineWidth=3.7/view.s;labels.strokeStyle='#5c372eab';labels.stroke(path);
   labels.lineWidth=1.7/view.s;labels.strokeStyle='#ffe69a';labels.stroke(path);
   labels.restore();
@@ -167,7 +197,7 @@ const administration=(()=>{
     }
    }
   }
-  if(chosen&&!chosen.record)label(chosen,title(chosen.unit));
+  if(chosen&&!chosen.record&&!chosen.regional)label(chosen,title(chosen.unit));
   if(s<.34)for(const {name,entries,area} of groups){
    if(area*s*s<1500||entries.includes(chosen))continue;
    entries.some(r=>label(r,name,true));
@@ -180,11 +210,43 @@ const administration=(()=>{
   }
   labels.restore();
  }
- function hit(x,y){
+ function ownerAt(x,y){
   if(!visible())return;
-  const owner=layers.find(l=>touches(shapeOf(l.owner),x,y))?.owner;
+  // The last fill is on top where two simplified contours meet.
+  for(let i=active.length-1;i>=0;i--)if(touches(shapeOf(active[i]),x,y))return active[i];
+ }
+ function hit(x,y,primaryOnly=false){
+  const owner=ownerAt(x,y);
   if(!owner)return;
-  return current.find(r=>r.owner===owner&&touches(shape(r.unit.path),x,y));
+  const main=current.find(r=>r.owner===owner&&inDistrict(r,x,y));
+  if(main||primaryOnly)return main;
+  // No precise administrative assignment. Only decode the local patch
+  // on demand, without adding a map label or a provincial tint.
+  const px=view.x+(x-W/2)/view.s,py=view.y+(y-H/2)/view.s;
+  for(const [realm,row] of remaining){
+   const [,name,[l,t,r,b]]=row;
+   if(owner!==realm||px<l||px>r||py<t||py>b)continue;
+   const outline=piece(row);
+   if(touches(outline,x,y))return {owner,regional:true,outline,unit:{name:name||'区划未详'}};
+  }
+  // Canvas and the kilometre grid can disagree on a boundary pixel.
+  return {owner,regional:true,unit:{name:'区划未详'}};
+ }
+ function city(x,y){
+  if(!visible())return;
+  const direct=hit(x,y);
+  if(direct)return direct;
+  const power=neighbours.atCity(x,y);
+  if(power)return client(power);
+  // A named port may lie just seaward of the simplified shoreline.
+  // Only snap city pins, and only to a single unambiguous district.
+  const radius=2.5*view.s,near=new Set();
+  for(let i=0;i<12;i++){
+   const angle=i*Math.PI/6;
+   const area=hit(x+radius*Math.cos(angle),y+radius*Math.sin(angle),true);
+   if(area)near.add(area);
+  }
+  if(near.size===1)return near.values().next().value;
  }
  function select(item){
   pause();selection={district:item};
@@ -201,15 +263,23 @@ const administration=(()=>{
   if(!visible())return;
   $('districtDate').textContent=mapDate();
   $('districtQuery').value='';
+  const selected=selection?.district,context=$('districtContext');
+  context.hidden=!selected;
+  if(selected){
+   const heading=document.createElement('strong');
+   heading.textContent=caption(selected);
+   const note=selected.regional?'这片土地的行政分界未详，仅标示当时的控制范围。':selected.unit.note;
+   context.replaceChildren(heading,note||(selected.seat?'治所 · '+selected.seat:selected.unit.native));
+  }
   const list=$('districtItems');
   const render=()=>{
    const query=$('districtQuery').value.trim().toLowerCase();
    const frag=document.createDocumentFragment(),sections=new Map();
    for(const item of [...current,...clients]){
     const {unit:u,owner}=item;
-    const heading=item.record?(owner[2]==='e'?'东罗马属国':'罗马属国'):
-     (active.length>1?palette[owner[2]][2]+' · ':'')+(u.parent||u.kind);
-    if(![title(u),u.kind,heading,u.native,u.seat].some(s=>s.toLowerCase().includes(query)))continue;
+    const heading=item.record?ruler(owner)+'属国':
+     (active.length>1?ruler(owner)+' · ':'')+(u.parent||u.kind);
+    if(![title(u),u.kind,heading,u.native,item.seat||''].some(s=>s.toLowerCase().includes(query)))continue;
     if(!sections.has(heading))sections.set(heading,[]);
     sections.get(heading).push(item);
    }
@@ -219,9 +289,13 @@ const administration=(()=>{
     for(const item of items){
      const u=item.unit,btn=document.createElement('button'),entry=document.createElement('div');
      const name=document.createElement('strong'),native=document.createElement('small');
-     name.textContent=u.name;native.textContent=u.native+(u.seat?'　治所 · '+u.seat:'');
+     name.textContent=u.name;
+     native.textContent=(u.parent?u.kind+' · ':'')+u.native+(item.seat?'　治所 · '+item.seat:'');
      btn.title='在地图上定位'+title(u);
      btn.append(name);if(native.textContent)btn.append(native);btn.onclick=()=>focus(item);
+     if(u.note&&item!==selected){
+      const note=document.createElement('small');note.textContent=u.note;btn.append(note);
+     }
      const link=document.createElement('a');
      link.textContent='资料 ↗';link.href=u.url||sources[u.source];link.target='_blank';link.rel='noopener noreferrer';
      link.setAttribute('aria-label',u.name+'的资料');
@@ -240,7 +314,7 @@ const administration=(()=>{
   return namesInUse.has(group.name.replace(/^罗马属|行省$/g,''));
  }
  function replacesRegion(name,x,y){
-  return printed.has(name)||!!hit(x,y);
+  return printed.has(name)||!!hit(x,y,true);
  }
- return {enabled,update,paint,names,key,hit,highlight,select,replaces,replacesRegion};
+ return {enabled,update,paint,names,key,hit,city,ownerAt,client,highlight,select,replaces,replacesRegion};
 })();

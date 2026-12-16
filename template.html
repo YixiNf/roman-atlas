@@ -271,6 +271,7 @@
 </dialog>
 <dialog id="districtList" aria-labelledby="districtTitle">
  <div class="row"><div><h2 id="districtTitle">罗马行政区</h2><span id="districtDate"></span></div><button data-close aria-label="关闭行政区目录"><i data-icon="x"></i></button></div>
+ <div id="districtContext" hidden></div>
  <input type="search" id="districtQuery" placeholder="查找区名、原名或治所" aria-label="查找行政区">
  <div id="districtItems"></div>
 </dialog>
@@ -281,7 +282,7 @@
  <p>「罗马主线」跟随罗马的扩张与收缩。选「全景」对照各地，或切到地中海、中东、西北欧、东北欧。切换视野会保留当前年份与播放进度。</p>
  <p>切到「西北欧」，点菱形查看族群的经历和出处。浅色晕染标出大致活动范围，虚线箭头示意迁徙或越境方向。小方块标出地方辖区、殖民地或政权驻地。放大地图可见更多名称。</p>
  <p>红色和紫色标出罗马与东罗马。地点易手时，图例中的箭头从原势力指向新势力。点周边势力的色块可查看名称与年代。在「图层」中关闭「周边势力」可单看罗马。</p>
- <p>罗马色块内的浅色实线划分行政区，罗马属国用较浅的底色和虚线内边标出。点区块高亮范围，点图例里的区界符号可查找和定位。缩小时省略部分区名。可在「图层」关闭「罗马行政区」。</p>
+ <p>罗马境内的浅色实线划分行政区，属国用浅色底和虚线内边标出。点土地或城市可在图例查看当时的归属，点图例里的区名可查找和定位。放大能看到更多区名。可在「图层」关闭「罗马行政区」。</p>
  <p>点击「从建城播放」，从公元前 753 年启程。拖动时间轴，点菱形看大事，或点年份直接跳转。空格播放或暂停，左右方向键逐年移动，按住 Shift 可一次移动十年。</p>
  <p>来不及读完时，点「慢读」。遇到连续事件，地图会根据文字量放慢，较早的气泡收起正文。歌曲和双语歌词保持原速，想停下来细看可以直接点气泡。</p>
  <p>各地气泡独立淡出，同屏越多，停留越短。地点再度易手时，旧的交接气泡会收起。暂停可留住当前气泡，点击气泡可回到事发当年，查看详情和出处。</p>
@@ -298,7 +299,7 @@
  <p>周边色块选绘同时期的主要政权与族群。相邻势力用不同颜色，部分有记载的属国和纳贡方沿用宗主的浅色，点色块可查看关系与出处。远方政权可能重用同色。空白处可能缺少该时段的疆域资料。</p>
  <p>通史显示每年最后的局面。局势按事件换色，例如第 08 篇中，亚历山大港先约定撤军，次年守军离开时才交接。原图未细分的年份参考相邻分期的轮廓，示意当地的控制范围。点古城或事件旁的「出处」可查阅史料。</p>
  <p>行省分界参考哈佛 <a href="https://darmc.harvard.edu/map-sources">MAPS / DARMC</a> 的约 117 年、303–324 年和 500 年地图。Matthew Polk 依据 R. J. A. Talbert 主编的《巴林顿希腊罗马世界地图集》（2000）制图。行省数据经分期、合并、重绘和投影并译为中文，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 分享。</p>
- <p>图中按时期选绘主要区划，过渡年代借用邻近分期的界线。浅色属国保留自己的外界。意大利本土、<a href="https://assets.cambridge.org/052181/7463/excerpt/0521817463_excerpt.htm">总督区</a>和<a href="https://commons.wikimedia.org/wiki/File:Byzantine_Empire_Themes_1025-en.svg">军区</a>分开标示，边界不明处留白。</p>
+ <p>意大利本土、行省、<a href="https://assets.cambridge.org/052181/7463/excerpt/0521817463_excerpt.htm">总督区</a>和<a href="https://commons.wikimedia.org/wiki/File:Byzantine_Empire_Themes_1025-en.svg">军区</a>随年代变化。过渡年代参考相邻时期的界线。分界难以确定的地方保留政权底色，点击可查看地区名或「区划未详」。</p>
  <p>疆域取自 Bennett 等人与 Seshat 的 <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a>，经投影、简化和海岸校正，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。</p>
  <p>底图由 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 地形和水系数据绘制。古城坐标主要来自 <a href="https://pleiades.stoa.org/">Pleiades contributors</a>，地名译为中文，采用 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> 许可。泰西封位置参考<a href="https://www.getty.edu/vow/TGNFullDisplay?english=Y&amp;find=7003692&amp;nation=&amp;place=&amp;subjectid=6001610">盖蒂地名辞典</a>。</p>
  <h3>局势与配乐</h3>

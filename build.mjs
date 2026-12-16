@@ -88,8 +88,8 @@ const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin
  const forces=compileForces(track,events,ids,times,duration,activityPoint);
  return {name,track,recording,latin,acts,times,entries,ids,forces,title,artist,source,lyricSource,translationSource,duration,verses,quietIntro,quietTail};
 });
-const {borders,powers,yearly}=territories(events,stories,powerId);
-const districts=divisions(borders);
+const {borders,powers,yearly,romanSites}=territories(events,stories,powerId);
+const districts=divisions(borders,stories,romanSites);
 const subjects=JSON.parse(read('data/subjects.json')).map(([a,b,child,parent,...details])=>
  [a,b,powerId(child),parent==='r'||parent==='e'?parent:powerId(parent),...details]);
 // Share repeated rings across years, and repeated coastline fragments across rings.

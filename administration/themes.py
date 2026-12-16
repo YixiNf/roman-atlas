@@ -25,7 +25,7 @@ def asia(atlas):
                    (28.85, 40.88), (29.05, 41.05), (29.14, 41.25), (29.8, 42.8),
                    (36, 43.6), (42, 43.7), (47.3, 42.2), (47.1, 35.5), (37, 33.2),
                    (34.98, 35.14), (35.12, 35.98), (33.65, 36.0), (30.11, 35.51),
-                   (27.85, 35.64), (26.44, 36.67), (25.82, 38.23))
+                   (27.85, 35.64), (26.44, 36.67), (25.82, 38.23)) - atlas.capital
     # Upper Euphrates and Armenian highlands. Small border commands
     # are grouped under the larger districts that coordinated them.
     caucasus, interior = cut(asia_minor, p((40.8, 44), (41.65, 41.7), (41.18, 40.81),
@@ -225,12 +225,17 @@ def europe(atlas):
                   minimum=380, required=False, **options)
 
     sack = 'constantinople:8'
+    thrace -= atlas.capital
     theme(680, 789, '色雷斯', 'Thrake', unite(thrace, macedonia, strymon), source='first')
     theme(789, sack, '色雷斯', 'Thrake', thrace)
     theme(789, 842, '马其顿', 'Makedonia', unite(macedonia, strymon), '阿德里安堡')
     theme(842, sack, '马其顿', 'Makedonia', macedonia, '阿德里安堡')
     theme(842, sack, '斯特律蒙', 'Strymon', strymon, '塞雷斯')
+    atlas.add(680, 824, '塞萨洛尼基', '城域', 'Thessalonike', thessalonike, 'salonica',
+              minimum=350, court='e', note='军区形成前，合示城镇与附近仍由东罗马控制的地带。')
     theme(824, sack, '塞萨洛尼基', 'Thessalonike', thessalonike, '塞萨洛尼基')
+    atlas.add(680, 695, '希腊', '沿海辖地', 'Hellas', unite(hellas, peloponnese, nicopolis),
+              'greece', court='e', note='军区在七世纪末逐渐形成。地图从 695 年起改用军区名称。')
     theme(695, 800, '希腊', 'Hellas', unite(hellas, peloponnese, nicopolis), '底比斯')
     theme(800, 899, '希腊', 'Hellas', unite(hellas, nicopolis), '底比斯')
     theme(899, sack, '希腊', 'Hellas', hellas, '底比斯')
@@ -259,9 +264,28 @@ def europe(atlas):
     pelagonia = bulgaria & p((20.42, 40), (20.41, 41.46), (20.83, 41.82),
                              (21.51, 41.88), (22.17, 41.53), (22.06, 40.43), (21.2, 39.89))
     local(1256, 1330, '佩拉戈尼亚', 'Pelagonia', pelagonia, '普里莱普', source='pelagonia')
-    local(1262, 1349, '摩里亚', 'Moreas', peloponnese, '米斯特拉斯', source='morea')
+    # The restored court and later local governors controlled different
+    # parts of Thessaly. Do not resurrect the old theme of Hellas here.
+    thessaly = hellas | (nicopolis & p((21.21, 40.46), (21.71, 39.21), (23.61, 38.82), (24, 40.55)))
+    epirus = (nicopolis | dyrrhachion) - thessaly
+    local(1333, 1348, '色萨利', 'Thessalia', thessaly, source='thessaly')
+    local(1340, 1348, '伊庇鲁斯', 'Epeiros', epirus, source='thessaly')
+    local(1373, 1395, '色萨利', 'Thessalia', thessaly, kind='地区', source='thessaly_late')
+    local(1262, 1349, '摩里亚', 'Moreas', peloponnese, '米斯特拉斯', source='mystras')
     local(1349, fall, '摩里亚', 'Moreas', peloponnese, '米斯特拉斯', '专制公国', 'morea')
-    local(1354, fall, '君士坦丁堡', 'Konstantinoupolis', thrace, '君士坦丁堡', '首都辖区')
+    local(1354, fall, '色雷斯沿海', 'Thrake', thrace, kind='地区')
+
+    # These are distinct polities, never districts subordinate to Nicaea.
+    # Keep their territories and their colour independent until restoration.
+    restored = 'constantinople:17'
+    hinterland = p((16, 37), (25, 37), (25.1, 43.2), (16, 44))
+    port = thessalonike | strymon
+    atlas.add(1205, 1224, '伊庇鲁斯', '本土', 'Epeiros', hinterland, 'heirs', court='i')
+    atlas.add(1224, 1230, '伊庇鲁斯', '本土', 'Epeiros', hinterland - port, 'heirs', court='i')
+    atlas.add(1224, 1230, '塞萨洛尼基', '辖地', 'Thessalonike', port, 'heirs', court='i')
+    atlas.add(1230, restored, '伊庇鲁斯', '本土', 'Epeiros', hinterland, 'heirs', court='i')
+    pontus = p((29, 39), (43, 38), (43, 46), (29, 46))
+    atlas.add(sack, restored, '特拉比松', '本土', 'Trapezous', pontus, 'heirs', court='t')
 
 
 def islands(atlas):
@@ -273,8 +297,10 @@ def islands(atlas):
     theme(820, 827, '克里特', 'Krete', [108])
     theme(961, 'constantinople:8', '克里特', 'Krete', [108], seat='汉达克斯')
     theme(965, 1184, '塞浦路斯', 'Kypros', [114], seat='尼科西亚')
-    theme(833, 'constantinople:8', '赫尔松', 'Cherson',
-          p((30.8, 44.08), (34, 43.7), (38, 44.59), (38, 47.73), (31.47, 47.32)), seat='赫尔松')
+    crimea = p((31.8, 44.08), (34, 43.7), (38, 44.59), (38, 47.73), (31.47, 47.32))
+    atlas.add(395, 833, '克里米亚南岸', '据点', 'Cherson', crimea, 'cherson', court='e',
+              note='东罗马在黑海北岸的港口与驻地。赫尔松军区在九世纪成立。')
+    theme(833, 'constantinople:8', '赫尔松', 'Cherson', crimea, seat='赫尔松')
     sicily = p((11.24, 35.37), (14.26, 35.08), (15.8, 37.1), (15.62, 38.24), (15.35, 38.8),
                (13.47, 38.9), (11.42, 37.89))
     south = p((13.64, 38.89), (15.35, 38.8), (15.62, 38.24), (15.8, 37.1),

@@ -5,7 +5,8 @@ import {gunzipSync} from 'node:zlib';
 // Distance to the filled area, in the same projected kilometres as the paths.
 // Match the canvas even-odd rule, including islands and holes. A coastal site
 // can be a few kilometres offshore after simplification of the coastline.
-function distance(path,x,y){
+export const offshore=9;
+export function distance(path,x,y){
  let inside=false,nearest=Infinity;
  for(const ring of path.split('Z')){
   if(!ring)continue;
@@ -60,8 +61,7 @@ export function territories(events,stories,powerId){
  // siege or treaty by itself does not establish a change in ownership.
  const key=name=>name.length===1?name:powerId(name);
  const rowAt=(name,time)=>byName.get(name)?.find(([a,b])=>a<=time&&time<b);
- const offshore=9;
- const yearly={};
+ const yearly={},romanSites=[];
  const transfers=JSON.parse(readFileSync('data/transfers.json','utf8'));
  for(const [place,ids,from,to] of transfers){
   const years=new Set();
@@ -74,8 +74,10 @@ export function territories(events,stories,powerId){
    const current=entry[12]??year*100+99;
    for(const [owner,other,time] of [[from,to,prior],[to,from,current]]){
     const row=rowAt(owner,time),opponent=rowAt(other,time);
-    if(!row||distance(row[4],x,y)>offshore||(opponent&&distance(opponent[4],x,y)===0))
+    const gap=row?distance(row[4],x,y):Infinity;
+    if(gap>offshore||(opponent&&distance(opponent[4],x,y)===0))
      throw Error('Border disagrees with '+[year,headline,place,owner]);
+    if(owner.length===1)romanSites.push({place,time,owner,x,y,coastal:gap>0});
    }
    entry[8]=[place,key(from),key(to)];
    // Include a change from a story in the annual legend only if it
@@ -106,5 +108,5 @@ export function territories(events,stories,powerId){
    }
   }
  }
- return {borders,powers,yearly};
+ return {borders,powers,yearly,romanSites};
 }

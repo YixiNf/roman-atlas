@@ -144,7 +144,9 @@ function seek(value,mode='jump',index){
  scrubber.value=t;elRatio.setProperty('--ratio',percent(t));
  const changed=year!==old||mode==='initial'||index!==undefined;
  if(changed){
-  clearTip();
+  // A long district name can wrap the phone legend and resize the map.
+  // Repainting the same date must not dismiss the selection that caused it.
+  if(mode!=='initial'||year!==old||index!==undefined)clearTip();
   const at=datedEvent()?.[12]??annual(year);
   const next=recordsFor(year,at);
   if(next.length!==active.length||next.some((v,i)=>active[i]!==v)){
@@ -284,7 +286,11 @@ scrubber.onpointermove=e=>{
  hover.style.left=clamp(cursor,margin,width-margin)+'px';
 };
 scrubber.onpointerleave=()=>$('hoverDate').hidden=true;
-function openDialog(id){pause(id==='storyMenu');clearTip();labelsInView();$('layers').hidden=true;$('openLayers').setAttribute('aria-expanded',false);$(id).showModal()}
+function openDialog(id){
+ pause(id==='storyMenu');
+ if(id!=='districtList')clearTip();
+ labelsInView();layerMenu(false);$(id).showModal();
+}
 // Share the reading position without copying unrelated URL parameters.
 function positionLink(){
  const url=new URL(location.href);
@@ -338,7 +344,7 @@ $('openLayers').onclick=()=>layerMenu($('layers').hidden);
 $('closeLayers').onclick=()=>layerMenu(false);
 document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#layers,#openLayers'))layerMenu(false);
- if(selection&&!e.target.closest('#tip,#places,#districtKey')){clearTip();labelsInView()}
+ if(selection&&!e.target.closest('#tip,#places,#districtKey,#districtList')){clearTip();labelsInView()}
 });
 for(const input of $('layers').querySelectorAll('input[type=checkbox]'))input.onchange=()=>{
  clearTip();

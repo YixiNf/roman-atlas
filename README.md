@@ -1,4 +1,4 @@
-# 罗马疆域史 · V5
+# 罗马疆域史 · V5.1
 
 [魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
@@ -14,15 +14,18 @@
 
 红色和紫色仍表示政权。色块内以同色深浅和浅色实线划分行政区，较粗的线标出上一级边界。罗马属国用浅色底和虚线内边，随「周边势力」显示。
 
-点区块可高亮，点下方图例的区界符号可按中文、原名或治所查找并定位。放大能看到更多区名。想单看版图，可在「图层」里关闭「罗马行政区」。
+点罗马境内的土地或城市，下方图例会显示当时的归属。点图例里的区名可看说明，也能按中文、原名或当时仍在辖内的治所查找并定位。放大能看到更多区名。想单看版图，可在「图层」里关闭「罗马行政区」。
 
 | 试看的年份 | 地图上的变化 |
 | --- | --- |
+| 前 44 年、45 年、46 年 | 点马其顿与拜占庭之间的海岸，对照总督辖地、沿海地区和色雷斯行省 |
 | 16、17 年 | 卡帕多西亚由属国改为行省 |
+| 42、43 年 | 小亚细亚南岸的吕基亚同盟改为吕基亚行省 |
 | 117 年 | 帝国行省和意大利本土十一区 |
 | 395 年 | 东西分治后的管区和下辖行省 |
 | 600 年 | 拉文纳、非洲总督区和东方诸省 |
 | 780、1025 年 | 小亚细亚军区的拆分与巴尔干的重组 |
+| 1261、1262 年 | 米斯特拉从亚该亚转入东罗马的摩里亚辖区 |
 
 ## 军团与行迹
 
@@ -132,16 +135,21 @@
 python3 align.py
 python3 administration/atlas.py
 npm run build
+python3 administration/check.py
 ```
 
-[transfers.json](data/transfers.json) 每行记录地点、事件编号列表、交接前后的势力。构建时核对双方在事件点的轮廓，简化的海岸线允许最多 9 公里偏差。没有明确归属变化的战役、行军和外交事件只保留相应叙事。
+最后一步逐期检查区界重叠、区名位置和治所归属，并对照色雷斯沿海、米斯特拉、尼西亚及局势中的交接地点。
+
+[transfers.json](data/transfers.json) 每行记录地点、事件编号列表、交接前后的势力。构建时核对事件日期、同年各幕的先后顺序和交接双方的轮廓，简化的海岸线允许最多 9 公里偏差。罗马接收或交出的地点还须在对应时刻有明确区划。没有明确归属变化的战役、行军和外交事件只保留相应叙事。
 
 ### 行政区的分期与取舍
 
-公元前 241 年开始显示海外行省。区划随当年或当幕实际控制的色块裁切。过渡年代参考相邻分期，细界难以确定时合示诸省，资料不足的地方只保留政权底色。
+早期标示罗马城邦和包含盟邦的意大利本土，海外扩张后另标行省、自由市、皇室领地和临时占领区。区划随当年或当幕的控制范围裁切，过渡年代参考相邻分期。细界难以确定时合示诸省，[区划未详的地块](administration/regions.py)保留政权底色，点击可查看政权与地区，地名也无法确定时标「区划未详」。
 
 - [共和国与帝国前期](administration/ancient.py)以约 117 年的地图为基础，按建省、分合和撤军时间调整。属国交接另参考[卡帕多西亚](https://classics.mit.edu/Tacitus/annals.2.ii.html)、[犹太](https://resources.metmuseum.org/resources/metpublications/pdf/The_World_between_Empires_Art_and_Identity_in_the_Ancient_Middle_East.pdf#page=106)和[色雷斯](https://www.cambridge.org/core/journals/britannia/article/roman-grand-strategy-in-action-claudius-and-the-annexation-of-britain-and-thrace/95C5095ABF1FC16AE92BA32D1CFD0D36)。
-- [晚期行省和总督区](administration/late.py)采用约 303–324 年和 500 年的地图，结合[《百官志》](https://sourcebooks.web.fordham.edu/source/notitiadignitatum.asp)、[查士丁尼《新律》第 31 号](https://www.uwyo.edu/lawlib/blume-justinian/ajc-edition-2/novels/1-40/Novel%2031_Replacement.pdf)和[总督区研究](https://assets.cambridge.org/052181/7463/excerpt/0521817463_excerpt.htm)。
+- 色雷斯设省前的[马其顿东界与沿海诸市](https://helios-eie.ekt.gr/EIE/bitstream/10442/7452/2/A01.003.0.pdf#page=88)和[切尔索涅索斯半岛的领地](https://orca.cardiff.ac.uk/id/eprint/47428/1/2013paunovephd.pdf#page=243)分别标示。
+- 小亚细亚及近海岛屿另参照[亚细亚行省](https://academic.oup.com/edited-volume/61673/chapter-abstract/548520898)、[比提尼亚](https://www.lgpn.ox.ac.uk/online/downloads/volvaintro2.pdf#page=2)、[吕基亚同盟](https://antalya.ktb.gov.tr/TR-268305/helenistik-roma-ve-dogu-roma-donemlerinde-patara.html)和[罗得的自治](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Dio_Chrysostom/Discourses/31%2A.html)。[米斯特拉](https://castleroute.culture.gov.gr/en/mistras/)按城堡交接时间换色。
+- [晚期行省和总督区](administration/late.py)采用约 303–324 年和 500 年的地图，结合[《百官志》](https://sourcebooks.web.fordham.edu/source/notitiadignitatum.asp)、[查士丁尼《新律》第 31 号](https://www.uwyo.edu/lawlib/blume-justinian/ajc-edition-2/novels/1-40/Novel%2031_Replacement.pdf)、[六世纪努米底亚辖境](https://ora.ox.ac.uk/objects/uuid%3A16c6f24d-74ad-41f8-8015-c5e9e968ccbc/files/mfa37ff923aba9e5df5dfb4f274a6f787#page=143)和[总督区研究](https://assets.cambridge.org/052181/7463/excerpt/0521817463_excerpt.htm)。
 - [军区与晚期辖区](administration/themes.py)按治所、山口和河谷概绘。军区制[逐渐形成](https://czasopisma.uni.lodz.pl/sceranea/article/view/25189)，地图从 680 年开始切换。地理参照包括 Cplakidas 绘制的 [780 年](https://commons.wikimedia.org/wiki/File:Asia_Minor_ca_780_AD.svg)和 [1025 年](https://commons.wikimedia.org/wiki/File:Byzantine_Empire_Themes_1025-en.svg)地图，以及 Spartan 117、G CHP、Dipa 1965 的 [950 年图](https://commons.wikimedia.org/wiki/File:Byzantine_Empire_Themata-950-en.svg)。
 
 [行省原图存档](data/darmc-provinces.gz)包含[哈佛地图服务](https://services1.arcgis.com/qN3V93cYGMKQCOxL/ArcGIS/rest/services/DARMC_Roman_World/FeatureServer)第 14、15、16 层的地理数据。重建无需联网。只有更新底图时，才需要按原编号将三层经纬度数据分别另存为 `dar14.geojson`、`dar15.geojson`、`dar16.geojson`，核对要素编号后运行 `python3 administration/atlas.py --import-darmc 原图目录`。

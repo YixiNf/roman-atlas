@@ -106,6 +106,9 @@ const neighbours=(()=>{
   if(inRome(x,y))return;
   return current.find(r=>contains(r,x,y));
  }
+ // A city on the other side of a border still belongs there when
+ // surrounding fills are switched off.
+ const atCity=(x,y)=>current.find(r=>contains(r,x,y));
  function names(can,reserve,text,group){
   if(group!=='others')named.length=0;
   if(!enabled()||!$('labels').checked)return;
@@ -152,6 +155,19 @@ const neighbours=(()=>{
    used.add(name);
   }
  }
+ function periodOf(r){
+  if(r[0]%100||r[1]%100)return mapDate();
+  // A client may retain exactly the same outline before and after its
+  // dependence. Bound the caption to the phase whose tint is visible.
+  let start=r[0]/100,end=r[1]/100-1;
+  for(const {child,a,b} of relations){
+   if(child!==r[2])continue;
+   if(year<a)end=Math.min(end,a-1);
+   else if(year>b)start=Math.max(start,b+1);
+   else{start=Math.max(start,a);end=Math.min(end,b)}
+  }
+  return rangeName(start||1,end||-1);
+ }
  function select(r,x,y){
   pause();
   const link=subjects.get(r[2]);
@@ -162,9 +178,10 @@ const neighbours=(()=>{
    relation=link.kind+' · 宗主为'+parent;
   }else if(dependents.length)relation='属国与纳贡方 · '+dependents.join('、');
   selection={pos:[view.x+(x-W/2)/view.s,view.y+(y-H/2)/view.s],title:nameOf(r),
-   period:r[0]%100||r[1]%100?mapDate():rangeName(r[0]/100,r[1]/100-1||-1),color:colorOf(r)[0],record:r,relation,
+   period:periodOf(r),color:colorOf(r)[0],record:r,relation,
+   district:administration.client(r),
    detail:link?'查看关系来源':'查看疆域资料',
-   url:link?.url??'https://github.com/Seshat-Global-History-Databank/cliopatria'};
+   url:link?.url??powerNames[r[2]][3]??'https://github.com/Seshat-Global-History-Databank/cliopatria'};
  }
- return {update,draw,names,hit,select,subjects,locations,swatch,clients};
+ return {update,draw,names,hit,select,subjects,locations,swatch,clients,atCity};
 })();

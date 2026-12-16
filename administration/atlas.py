@@ -9,6 +9,7 @@ import gzip
 import hashlib
 import json
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +22,8 @@ sys.path.insert(0, str(HERE.parent))
 import align
 from ancient import ancient
 from late import late
+from regions import Remainders
+from seats import seat_position
 from themes import themes
 
 DATA = HERE.parent / 'data'
@@ -28,6 +31,42 @@ LAYERS = {14: 78, 15: 97, 16: 64}
 SNAPSHOTS = DATA / 'darmc-provinces.gz'
 SOURCES = {
     'early': 'https://assets.cambridge.org/97805218/00730/excerpt/9780521800730_excerpt.pdf#page=9',
+    'republic': 'https://www.cambridge.org/core/books/cambridge-companion-to-the-roman-republic/power-and-process-under-the-republican-constitution/72F9A38F210BBF2B5FD9D7EF6AC59DBB',
+    'punic': 'https://www.worldhistory.org/First_Punic_War/',
+    'gaul': 'https://www.worldhistory.org/article/1734/battle-of-alesia/',
+    'coast': 'https://helios-eie.ekt.gr/EIE/bitstream/10442/7452/2/A01.003.0.pdf#page=88',
+    'rhodes': 'https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Dio_Chrysostom/Discourses/31%2A.html',
+    'liberties': 'https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/12B%2A.html#58',
+    'asia': 'https://academic.oup.com/edited-volume/61673/chapter-abstract/548520898',
+    'bithynia': 'https://www.lgpn.ox.ac.uk/online/downloads/volvaintro2.pdf#page=2',
+    'chersonese': 'https://orca.cardiff.ac.uk/id/eprint/47428/1/2013paunovephd.pdf#page=243',
+    'byzantion': 'https://www.academia.edu/13846286/Roman_Thrace_A_Companion_to_Ancient_Thrace',
+    'cyrene': 'https://www.cambridge.org/core/books/abs/cambridge-ancient-history/cyrene/900EA1A915908B2B32D068BFCDD7B6F8',
+    'palmyra': 'https://www.getty.edu/research/exhibitions_events/exhibitions/palmyra/essay.html',
+    'edessa': 'https://www.iranicaonline.org/articles/abgar-dynasty-of-edessa-2nd-century-bc-to-3rd-century-ad/',
+    'trans': 'https://www.iranicaonline.org/articles/jovian/',
+    'africa': 'https://www.cambridge.org/core/books/abs/cambridge-ancient-history/vandal-and-byzantine-africa/9F02D40C880F6A818097EF865FCAD72D',
+    'sanction': 'https://www.uwyo.edu/lawlib/blume-justinian/_files/docs/AJCNovels2/Appendix%207%20copy%202.pdf#page=13',
+    'heirs': 'https://mappingeasterneurope.princeton.edu/category/historical-overviews/byzantine-bulgarian-relations-1204-1261/',
+    'wall': 'https://www.antoninewall.org/',
+    'achaia': 'https://assets.cambridge.org/97805214/83131/excerpt/9780521483131_excerpt.pdf#page=3',
+    'cyprus': 'https://www.academia.edu/9657963/Coinage_Production_and_Monetary_Circulation_in_Roman_Cyprus',
+    'noricum': 'https://mospace.umsystem.edu/server/api/core/bitstreams/e40fb556-14fd-4e07-b814-1ff21872849c/content#page=33',
+    'capital': 'https://www.cambridge.org/core/books/abs/cambridge-companion-to-the-byzantine-church/emergence-of-the-byzantine-church/51C9B1C285E370836431C4BD8E20B010',
+    'rhine': 'https://www.lwl.org/fremde-impulse-download/start/LWL/Kultur/fremde-impulse/die_baudenkmale/Impuls-Roemerlager/Roemerlager-Haltern.html',
+    'raetia': 'https://www.cambridge.org/core/books/abs/cambridge-ancient-history/raetia/F7696F2C09B41497FB5E07B8CEB66B08',
+    'marmarica': 'https://academic.oup.com/edited-volume/61673/chapter-abstract/549652683',
+    'crete': 'https://ca.heraklionmuseum.gr/ca/pawtucket/index.php/Detail/objects/925',
+    'thessaly': 'https://www.ime.gr/chronos/10/en/p/pb4/pb4b3.html',
+    'thessaly_late': 'https://ejournals.epublishing.ekt.gr/index.php/bz/article/viewFile/22416/19708.pdf#page=22',
+    'cilicia': 'https://deepblue.lib.umich.edu/bitstream/2027.42/166153/1/caharvey_1.pdf#page=59',
+    'arsacid': 'https://www.iranicaonline.org/articles/arsacids-vii/',
+    'ctesiphon': 'https://www.iranicaonline.org/articles/ctesiphon/',
+    'numidia': 'https://ora.ox.ac.uk/objects/uuid%3A16c6f24d-74ad-41f8-8015-c5e9e968ccbc/files/mfa37ff923aba9e5df5dfb4f274a6f787#page=143',
+    'greece': 'https://ojs.lib.uom.gr/index.php/BalkanStudies/article/download/828/836/0#page=4',
+    'salonica': 'https://www.iae.org.tr/images/pdf/Etkinlikler/sempozyum/Alexandra-Wassiliou-Seibt.pdf#page=1',
+    'sardinia': 'https://www.academia.edu/45582528/ERMINIO_FONZO_and_HILARY_A_HAAKENSON_eds_Mediterranean_Mosaic_History_and_Art_2019',
+    'cherson': 'https://whc.unesco.org/uploads/nominations/1411.pdf#page=37',
     'rome': 'https://darmc.harvard.edu/map-sources',
     'illyricum': 'https://www.cambridge.org/core/books/abs/illyricum-in-roman-politics-229-bcad-68/construction-of-illyricum-caesar-in-illyricum-and-the-civil-wars-5944-bc/8C06B68D9FE789689625316A7B7A4E5B',
     'moesia': 'https://academic.oup.com/edited-volume/61673/chapter-abstract/549656284',
@@ -56,6 +95,7 @@ SOURCES = {
     'nicaea': 'https://www.academia.edu/19412235/The_Provincial_Aristocracy_in_Byzantine_Asia_Minor_1081_1261_',
     'pelagonia': 'https://cristoraul.org/ENGLISH/readinghall/THIRDMILLENNIUMLIBRARY/MEDIEVAL-HISTORY/PDF/1204-1571_The-Papacy-and-the-Levant_v1.pdf#page=87',
     'morea': 'https://www.ime.gr/chronos/projects/fragokratia/en/webpages/ach_gen.html',
+    'mystras': 'https://castleroute.culture.gov.gr/en/mistras/',
 }
 
 
@@ -103,19 +143,77 @@ def read_darmc(folder=None):
     # (up to about half a kilometre) onto the adjacent Alpine boundaries.
     adjacent = geo.union_all([masks[k] for k in (219, 220, 224, 227)])
     masks[225] = clean(geo.snap(masks[225], adjacent, .85) - adjacent)
+    # The simplified lines cross the cities on the wrong side of the
+    # Tiber and Rhône. Transfer the pocket to BOTH sides of each join.
+    def move(first, second, *ring):
+        piece = masks[first] & clean(Polygon([align.point(*pt) for pt in ring]))
+        masks[first] -= piece
+        masks[second] |= piece
+    for src, dst in [(202, 188), (60, 35)]:
+        move(src, dst, (12.19, 41.72), (12.25, 41.79), (12.39, 41.81),
+             (12.44, 41.94), (12.54, 41.96), (12.68, 41.84), (12.53, 41.68))
+    move(217, 230, (4.63, 45.88), (4.79, 45.65), (4.89, 45.68),
+         (4.97, 45.84), (4.89, 45.97))
+    # A short headland on the European bank is missing in every sheet.
+    byzantion = clean(Polygon([align.point(*p) for p in [
+        (28.85, 41.04), (28.91, 40.94), (29.0, 40.979), (29.01, 41.04),
+        (29.09, 41.18), (28.94, 41.19)]]))
+    for k in (197, 52, 146):
+        masks[k] |= byzantion
+    # The harbour of Tarentum and the cape of Thapsus are cut off on
+    # the provincial sheet. The dated political coast is still the limit.
+    for ids, ring in [
+        ((189, 39), [(17.1, 40.51), (17.28, 40.36), (17.41, 40.43), (17.23, 40.57)]),
+        ((172, 7), [(10.91, 35.71), (11.08, 35.69), (11.08, 35.55), (10.92, 35.54)]),
+    ]:
+        cape = clean(Polygon([align.point(*p) for p in ring]))
+        for k in ids:
+            masks[k] |= cape
     return masks
 
 
-def outlines():
+def outlines(roman=True):
     calendar = json.loads(gzip.decompress((DATA / 'timeline.gz').read_bytes()))
     for start, stop, *row in calendar['rows']:
         name = align.raw[row[0]][2] if len(row) == 1 else row[0]
-        if name not in ('r', 'w', 'e', 'n') or stamp(stop) <= -24100:
+        if (name in align.ROMAN) != roman:
             continue
         path = align.raw[row[0]][4] if len(row) == 1 else row[2]
         land = align.geometry(path)
         geo.prepare(land)
         yield stamp(start), stamp(stop), name, land
+
+
+@lru_cache(maxsize=1)
+def neighbouring_territories():
+    return list(outlines(roman=False))
+
+
+@lru_cache(maxsize=None)
+def foreign_control(site):
+    return [(a, b) for a, b, _, shape in neighbouring_territories() if shape.covers(site)]
+
+
+def seat_terms(site, land, visible, left, right):
+    """Allow a displaced shoreline, never an occupied administrative seat."""
+    if site is None or not geo.dwithin(visible, site, 9):
+        yield left, right, site is None
+        return
+    if land.covers(site):
+        yield left, right, True
+        return
+    # The other side of a frontier can move without changing Rome's
+    # outline. Split only the affected seat, preserving the province.
+    cursor = left
+    for a, b in sorted(foreign_control(site)):
+        if b <= cursor or a >= right:
+            continue
+        if cursor < a:
+            yield cursor, a, True
+        yield max(cursor, a), min(right, b), False
+        cursor = min(right, b)
+    if cursor < right:
+        yield cursor, right, True
 
 
 def describe(g):
@@ -153,6 +251,8 @@ def line_path(g):
 class Atlas:
     def __init__(self, masks):
         self.masks = masks
+        self.capital = self.polygon((28.77, 40.91), (28.82, 41.11), (28.97, 41.2),
+                                    (29.10, 41.19), (29.02, 41.05), (28.97, 40.94))
         self.periods = list(outlines())
         self.frames, self.paths, self.units, self.shapes = [], [], [], []
         self.cache = {}
@@ -171,8 +271,25 @@ class Atlas:
                              (40.91, 37.65), (40.52, 37.58))
         return self.area(45) | upper
 
+    def fitted(self, area, start, stop, court):
+        # Rounding two drawings of a river to the kilometre grid can
+        # introduce a thin overlap. Keep the first outline at such joins
+        # and cut its neighbour against that exact line. Do not use this
+        # to settle conflicting historical extents or different periods.
+        area = align.area(area)
+        neighbours = {u['path'] for u in self.units if any(
+            a < stop and start < b and k in court for a, b, k, _ in u['spans'])}
+        for i in sorted(neighbours):
+            previous = self.shapes[i]
+            if not area.intersects(previous):
+                continue
+            overlap = area & previous
+            if 0 < overlap.area < 50 and overlap.buffer(-1).is_empty:
+                area = align.area(area - previous)
+        return area
+
     def add(self, start, stop, name, kind, native, area, source, *, seat='',
-            parent='', short='', court='rwen', minimum=0, required=True):
+            parent='', short='', court='rwen', minimum=0, required=True, note=''):
         a, b = stamp(start), stamp(stop)
         if not a < b or source not in SOURCES or not name or not kind:
             raise ValueError((name, start, stop, source))
@@ -182,7 +299,9 @@ class Atlas:
             raise ValueError(f'Invalid area for {name}')
         # Snap a single time. The fill, hit test and inner stroke all use
         # these same vertices, including the endpoints of three-way joins.
-        area = align.area(area)
+        area = self.fitted(area, a, b, court)
+        if area.is_empty:
+            raise ValueError(f'Overlapping district: {name}')
         path = align.outline(geo.get_parts(area))
         if path not in self.cache:
             self.cache[path] = len(self.paths)
@@ -190,6 +309,9 @@ class Atlas:
             self.shapes.append(area)
         index = self.cache[path]
         spans = []
+        site = seat_position(seat, name) if seat else None
+        if site is not None and not geo.dwithin(area, site, 9):
+            raise ValueError(f'Seat outside district: {seat} / {name}')
         xmin, ymin, xmax, ymax = area.bounds
         for begin, end, owner, land in self.periods:
             left, right = max(a, begin), min(b, end)
@@ -206,16 +328,20 @@ class Atlas:
             # digitisation. A recaptured city needs an explicit small mask.
             if visible.area < (minimum or min(6200, area.area * .145)):
                 continue
-            if spans and spans[-1][1] == left and spans[-1][2] == owner:
-                previous = self.frames[spans[-1][3]]
-                if abs(previous[0] / visible.area - 1) < .085 and all(visible.covers(Point(p)) for p in previous[2]):
-                    spans[-1][1] = right
+            # A province can survive the loss of its seat. Even a change
+            # smaller than the label-reuse threshold must update the index.
+            for first, last, held in seat_terms(site, land, visible, left, right):
+                if spans and spans[-1][1] == first and spans[-1][2] == owner:
+                    previous = self.frames[spans[-1][3]]
+                    if (held == previous[3] and abs(previous[0] / visible.area - 1) < .085
+                            and all(visible.covers(Point(p)) for p in previous[2])):
+                        spans[-1][1] = last
+                        continue
+                frame = describe(visible)
+                if not frame:
                     continue
-            frame = describe(visible)
-            if not frame:
-                continue
-            spans.append([left, right, owner, len(self.frames)])
-            self.frames.append(frame)
+                spans.append([first, last, owner, len(self.frames)])
+                self.frames.append([*frame, held])
         if not spans:
             if required:
                 raise ValueError(f'No Roman land for {name} at {start}–{stop}')
@@ -223,8 +349,11 @@ class Atlas:
         spans.sort()
         if any(prior[1] > following[0] for prior, following in zip(spans, spans[1:])):
             raise ValueError(f'Conflicting rulers for {name}')
-        self.units.append(dict(name=name, kind=kind, native=native, source=source, seat=seat,
-                               parent=parent, short=short, path=index, spans=spans))
+        unit = dict(name=name, kind=kind, native=native, source=source, seat=seat,
+                    parent=parent, short=short, path=index, spans=spans)
+        if note:
+            unit['note'] = note
+        self.units.append(unit)
 
     def edges(self):
         # Only boundaries between contemporary units, never a second copy
@@ -250,10 +379,10 @@ class Atlas:
         return result
 
     def fringes(self):
-        # If the political outline reaches well beyond the documented
-        # provincial perimeter, close the known districts there. Leave the
-        # remainder unassigned. Narrow differences along a coast are ignored.
+        # Close a documented district when the frontier extends beyond
+        # it. Retain the rest for selection, without drawing extra borders.
         paths, entries, cache, path_ids = [], [], {}, {}
+        remainder = Remainders(self.shapes)
         for begin, end, owner, land in self.periods:
             changes = {begin, end}
             areas = []
@@ -265,14 +394,16 @@ class Atlas:
             steps = sorted(changes)
             for left, right in zip(steps, steps[1:]):
                 ids = tuple(sorted(i for a, b, i in areas if a <= left < b))
-                if not ids:
-                    continue
                 if ids not in cache:
                     cache[ids] = geo.union_all([self.shapes[i] for i in ids], grid_size=1)
                 known = cache[ids]
                 vacant = geo.difference(land, known, grid_size=1)
+                active = set(ids)
                 for p in geo.get_parts(vacant):
-                    if p.area < 1400 or p.buffer(-9).is_empty:
+                    if p.geom_type != 'Polygon' or p.is_empty:
+                        continue
+                    remainder.include(p, active, left, right, owner)
+                    if not ids or p.area < 1400 or p.buffer(-9).is_empty:
                         continue
                     lines = geo.intersection(p.boundary, known.boundary, grid_size=1)
                     for piece in geo.get_parts(geo.line_merge(lines)):
@@ -285,15 +416,19 @@ class Atlas:
                             path_ids[path] = len(paths)
                             paths.append(path)
                         entries.append([left, right, owner, path_ids[path]])
-        return [paths, entries]
+        return [paths, entries], remainder.records
 
     def save(self):
         digest = hashlib.sha256()
         for name in ('administration/atlas.py', 'administration/ancient.py', 'administration/late.py',
-                     'administration/themes.py', 'data/darmc-provinces.gz', 'data/timeline.gz'):
+                     'administration/themes.py', 'administration/regions.py', 'administration/seats.py',
+                     'data/darmc-provinces.gz', 'data/timeline.gz', 'data/cities.json'):
             digest.update((HERE.parent / name).read_bytes())
+        fringes, remainders = self.fringes()
         result = dict(base=digest.hexdigest(), sources=SOURCES, units=self.units,
-                      paths=self.paths, frames=self.frames, edges=self.edges(), fringes=self.fringes())
+                      dates={key: stamp(key) for key in align.dates},
+                      paths=self.paths, frames=self.frames, edges=self.edges(),
+                      fringes=fringes, remainders=remainders)
         encoded = json.dumps(result, ensure_ascii=False, separators=(',', ':')).encode()
         (DATA / 'administration.gz').write_bytes(gzip.compress(encoded, compresslevel=9, mtime=0))
         print(len(self.units), 'dated units,', len(self.paths), 'outlines,', len(result['edges']),

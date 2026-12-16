@@ -217,7 +217,7 @@ function labelsInView(){
  marches.names(can,reserve,pins,corridor);
  callouts.place(can,reserve,pins,corridor);
  for(const [x,y] of corridor)reserve(x-3,y-3,6,6);
- if(selection?.record){
+ if(selection?.record&&!selection.district){
   labels.save();earth(labels);
   labels.lineWidth=2/view.s;labels.strokeStyle='#fff4cd';labels.stroke(shapeOf(selection.record));
   labels.restore();
@@ -306,7 +306,7 @@ function labelsInView(){
   reserve(x-w/2-4,y-h/2-4,w+8,h+8);
   text(spaced,x,y,sea?'#234f59':'rgba(67,42,23,.86)',sea?'#c1dbd277':'#f8eac685',2,angle);
  }
- if(selection&&!selection.district)drawTip();
+ if(selection?.title)drawTip();
 }
 function drawTip(){
  const {pos,title,url,detail}=selection,[x,y]=point(...pos),el=$('tip');
@@ -381,7 +381,7 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  const [x,y]=pos(e);
  if(!pointers.has(e.pointerId)){
-  map.style.cursor=hit(x,y)||peoples.hit(x,y)||trails.hit(x,y)||neighbours.hit(x,y)||administration.hit(x,y)?'pointer':'grab';return
+  map.style.cursor=hit(x,y)||peoples.hit(x,y)||trails.hit(x,y)||neighbours.hit(x,y)||administration.ownerAt(x,y)?'pointer':'grab';return
  }
  pointers.set(e.pointerId,[x,y]);
  if(!moved&&Math.hypot(x-anchor.cx,y-anchor.cy)<4)return;
@@ -397,7 +397,9 @@ map.onpointerup=map.onpointercancel=e=>{
  const [x,y]=pos(e),p=hit(x,y),group=peoples.hit(x,y),trail=trails.hit(x,y);clearTip();
  if(p){
   pause();const item=cities[p.i];
-  selection={pos:item.slice(1,3),title:cityName(p.i),url:item[3],description:item[6],detail:'查看古地名记录'};
+  const coords=item.slice(1,3),centre=point(...coords);
+  selection={pos:coords,title:cityName(p.i),url:item[3],description:item[6],detail:'查看古地名记录',
+             district:administration.city(...centre)};
  }else if(group){
   peoples.select(group);
  }else if(trail){
