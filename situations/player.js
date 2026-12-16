@@ -37,29 +37,41 @@ const situations=(()=>{
   $('callouts').replaceChildren();
   callouts=active?makeCallouts(scene.story.entries,scene.story):makeCallouts(events);
  }
- function render(mode){
-  const {story,elapsed}=scene;
+ function position(story,elapsed){
   const i=story.times.findLastIndex(at=>at<=elapsed);
-  const changed=i!==scene.index||mode!=='play';
-  const from=story.points[i],until=story.points[i+1]??from;
+  const entry=story.entries[i],next=story.entries[i+1];
+  const from=story.points[i];
+  // Do not enter the next event's year in January while still reading the
+  // previous caption. Traverse the intervening years, then land on its date.
+  const until=next&&next[0]!==entry[0]?toTime(next[0]):story.points[i+1]??from;
   const mix=(elapsed-story.times[i])/((story.times[i+1]??story.duration)-story.times[i]);
-  scene.index=i;
   // Leave time to follow a dated march before crossing a gap of several
   // years. The score, chapter boundaries and any dates inside a year stay put.
   const newYear=Math.floor(from)+1;
   const longGap=until>newYear&&(newYear-from)/(until-from)<.8&&story.forces.some(row=>row.index===i);
   let point=from+(until-from)*mix;
   if(longGap)point=mix<.8?from+(newYear-from)*mix/.8:newYear+(until-newYear)*(mix-.8)/.2;
+  const month=Math.min(12,Math.floor((point-Math.floor(point))*12+.00001)+1);
+  // Interpolation is only as precise as the recorded dates. The event
+  // card keeps its own date while the current map and clock move together.
+  const dated=entry[10].endsWith('月')&&next?.[10].includes('月')&&until>from&&until-from<=1;
+  const when=dated?month+'月':toYear(point)===entry[0]?entry[10]:'';
+  return {i,point,when};
+ }
+ function render(mode){
+  const {story,elapsed}=scene;
+  const {i,point,when}=position(story,elapsed);
+  const changed=i!==scene.index||mode!=='play';
+  const entry=story.entries[i];
+  const dateChanged=when!==scene.when;
+  scene.index=i;
+  scene.when=when;
   seek(point,mode,changed?i:undefined);
-  const entry=story.entries[i],next=story.entries[i+1];
-  // Only interpolate a calendar month where both ends are dated within
-  // the year. Undated entries keep the precision of their sources.
-  const dated=entry[10]&&next?.[10]&&until>from&&until-from<=1&&!entry[10].includes('日');
-  const month=Math.floor((point-Math.floor(point))*12+.00001)+1;
-  const label=dated&&mix>.16?yearName(year)+' '+month+' 月':yearName(year)+(year===entry[0]&&entry[10]?' '+entry[10]:'');
+  if(dateChanged&&!changed)showLegendDate();
+  const label=mapDate();
   if(changed||$('episodeDate').textContent!==label){
    $('episodeDate').textContent=label;
-   range.setAttribute('aria-valuetext',label+'，'+entry[6]+'，'+entry[1]);
+   range.setAttribute('aria-valuetext',label+'，'+(year===entry[0]?'':'此前 '+yearName(entry[0])+' ')+entry[6]+'，'+entry[1]);
   }
   showClock();
   range.value=elapsed;
@@ -221,10 +233,10 @@ const situations=(()=>{
    }
   }
   if(drag&&seconds!==scene.elapsed)scrub(seconds,'drag');
-  const index=story.times.findLastIndex(at=>at<=seconds);
-  const [year,title,,,,,place,,,,when]=story.entries[index];
-  preview.firstElementChild.textContent=yearName(year)+when+' · '+place+'　'+clock(elapsedAt(seconds));
-  preview.lastElementChild.textContent=title;
+  const {i,point,when}=position(story,seconds);
+  const [year,title,,,,,place]=story.entries[i],current=toYear(point);
+  preview.firstElementChild.textContent=mapDate(current,when)+' · '+place+'　'+clock(elapsedAt(seconds));
+  preview.lastElementChild.textContent=(current===year?'':'此前 '+yearName(year)+' · ')+title;
   preview.hidden=false;
   const margin=preview.offsetWidth/2;
   preview.style.left=clamp(x,margin,box.width-margin)+'px';

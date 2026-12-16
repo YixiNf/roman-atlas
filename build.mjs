@@ -1,3 +1,4 @@
+import {territories} from './territories.mjs';
 import {regnalData} from './regnal-data.mjs';
 import {cityInset,compileForces} from './situations/forces.mjs';
 import {createHash} from 'node:crypto';
@@ -32,8 +33,6 @@ for(let y=10;y<=70;y+=10){
  for(let x=-80;x<=115;x++) points.push(xy(x,y));
  graticule.push(points);
 }
-const borders=JSON.parse(gunzipSync(readFileSync('data/borders.gz')));
-const powers=JSON.parse(gunzipSync(readFileSync('data/powers.gz')));
 const activityLand=gunzipSync(readFileSync('data/activity-land.gz')).toString();
 const {sources,groups,tracks}=JSON.parse(read('data/peoples.json'));
 const validYear=y=>Number.isInteger(y)&&y!==0&&y>=-753&&y<=1453;
@@ -49,34 +48,6 @@ const routes=tracks.map(([a,arrival,b,color,...points])=>{
  if(![a,arrival,b].every(validYear)||a>arrival||arrival>b||points.length<2)throw new Error('Invalid route: '+a);
  return {a,arrival,b,color,points:points.map(activityPoint)};
 });
-// The two source maps of Palmyra already include Egypt. Keep the eastern
-// command within Rome until 270, then reuse the later outline until 272.
-for(const east of powers.filter(row=>row[2]==='Palmyrene Empire'&&row[0]>=261&&row[1]<=269)){
- const west=borders.find(r=>r[0]===east[0]&&r[1]===east[1]&&r[2]==='r');
- if(east[1]===269){
-  const reunited=borders.find(r=>r[0]===270&&r[2]==='r');
-  reunited[0]=272;
-  borders.splice(borders.indexOf(reunited),0,[270,271,...west.slice(2)]);
-  east[0]=270;east[1]=271;
- }else{
-  powers.splice(powers.indexOf(east),1);
- }
- west[3]+=east[3];
- west[4]+=east[4];
-}
-// Some partitions disappear from the neighbouring powers before the next
-// Roman map catches up. Carry the recovered territory in the Roman colour.
-const gaul=powers.find(r=>r[2]==='Gallic Empire'&&r[1]===273);
-borders.push([274,282,'r',gaul[3],gaul[4]]);
-// Keep only the mainland around the capital, excluding the Aegean islands.
-const latin=powers.find(r=>r[2]==='Latin Empire'&&r[1]===1260);
-const [,cx,cy]=cities[1];
-const capital=latin[4].split('Z').find(ring=>ring.slice(1).split(' ').some(pair=>{
- const [x,y]=pair.split(',').map(Number);
- return Math.hypot(x-cx,y-cy)<15;
-}));
-if(!capital)throw Error('Missing Constantinople outline');
-borders.push([1261,1278,'n',0,capital+'Z']);
 const powerNames=JSON.parse(read('data/powers.json'));
 const powerKeys=Object.keys(powerNames);
 function powerId(name){
@@ -87,10 +58,11 @@ function powerId(name){
 // Preserve published ?year=…&event=… links. New entries supply an explicit
 // ID and do not consume a position in the original chronological sequence.
 let originalId=0;
-const events=JSON.parse(read('chronicle.json')).map(([time,title,body,x,y,url,place,summary,frame,power,id])=>
- [time,title,body,...xy(x,y),url,place,summary,frame,power?powerId(power):null,id??++originalId]);
-if(new Set(events.map(e=>e[10])).size!==events.length||events.some(e=>!Number.isInteger(e[10])||e[10]<1))
- throw Error('Invalid chronicle IDs');
+const events=JSON.parse(read('chronicle.json')).map(([time,title,body,x,y,url,place,summary,power,id])=>
+ [time,title,body,...xy(x,y),url,place,summary,null,power?powerId(power):null,id??++originalId]);
+if(new Set(events.map(e=>e[10])).size!==events.length||events.some((e,i)=>
+ !Number.isInteger(e[10])||e[10]<1||!validYear(e[0])||e[0]<events[i-1]?.[0]))
+ throw Error('Invalid chronicle IDs or dates');
 const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin,acts,times,sources,events,ids=events.map((_,i)=>i+1)})=>{
  const {duration,title,artist='Farya Faraji',source,lyricSource,translationSource,lang,cues,quietIntro=0,quietTail=0}=JSON.parse(read('music/'+track+'.json'));
  const audio=readFileSync(track+'.mp3');
@@ -99,12 +71,12 @@ const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin
     ![quietIntro,quietTail].every(n=>Number.isFinite(n)&&n>=0&&n<duration)||
     !source.startsWith('https://')||[lyricSource,translationSource].some(url=>url&&!url.startsWith('https://'))||
     acts[0][0]!==0||acts.some(([k],i)=>!events[k]||(i&&k<=acts[i-1][0])))throw Error('Invalid episode: '+name);
- const entries=events.map(([y,when,lon,lat,span,place,heading,copy,ref=0,mapYear=y,rulerYear=y],i)=>{
+ const entries=events.map(([y,when,lon,lat,span,place,heading,copy,ref=0,rulerYear=y],i)=>{
   if(!validYear(y)||!sources[ref]?.startsWith('https://')||!Number.isFinite(times[i])||times[i]>=duration||
-     !validYear(mapYear)||!validYear(rulerYear)||!Number.isFinite(span)||span<=0||!place||!heading||!copy||
+     i>=99||!validYear(rulerYear)||!Number.isFinite(span)||span<=0||!place||!heading||!copy||
      !/^([春夏秋冬]|([1-9]|1[0-2])月(([1-9]|[12]\d|3[01])日(凌晨|黎明|清晨|上午|午后|傍晚|夜)?)?)?$/.test(when)||
      (i&&(times[i]<=times[i-1]||y<events[i-1][0])))throw Error('Invalid scene: '+heading);
-  return [y,heading,copy,...activityPoint([lon,lat]),sources[ref],place,heading,null,null,when,span,mapYear,rulerYear];
+  return [y,heading,copy,...activityPoint([lon,lat]),sources[ref],place,heading,null,null,when,span,y*100+i+1,rulerYear];
  });
  const verses=cues.map(([start,stop,original,zh,language=lang],i)=>{
   if(!(start>=0&&start<stop&&stop<=duration+.05)||!original||!zh||(i&&start<cues[i-1][1]-.01))throw Error('Invalid lyric: '+track+' '+start);
@@ -115,6 +87,7 @@ const stories=JSON.parse(read('situations/stories.json')).map(({name,track,latin
  const forces=compileForces(track,events,ids,times,duration,activityPoint);
  return {name,track,recording,latin,acts,times,entries,ids,forces,title,artist,source,lyricSource,translationSource,duration,verses,quietIntro,quietTail};
 });
+const {borders,powers,yearly}=territories(events,stories,powerId);
 const subjects=JSON.parse(read('data/subjects.json')).map(([a,b,child,parent,...details])=>
  [a,b,powerId(child),parent==='r'||parent==='e'?parent:powerId(parent),...details]);
 // Share repeated rings across years, and repeated coastline fragments across rings.
@@ -130,7 +103,7 @@ const outlines=[...rings.keys()].map(ring=>ring.split(/(?<=0 )/).map(part=>inter
 const packed=JSON.stringify([[...parts.keys()],outlines,eras]);
 const terrain=readFileSync('data/overview.webp').toString('base64');
 const {css,rulers}=regnalData();
-const data='const geoData='+JSON.stringify({cities,events,stories,regions,graticule,rulers,terrain,subjects,peoples,routes,activityLand,cityInset:cityInset(activityPoint),powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
+const data='const geoData='+JSON.stringify({cities,events,stories,yearly,regions,graticule,rulers,terrain,subjects,peoples,routes,activityLand,cityInset:cityInset(activityPoint),powerNames:Object.values(powerNames)}).replaceAll('<','\\u003c')+`;
 (([parts,rings,eras])=>{
  const outlines=rings.map(r=>r.map(i=>parts[i]).join(''));
  const records=eras.map(([a,b,c,d,path,...extra])=>[a,b,c,d,path.map(i=>outlines[i]).join(''),...extra]);

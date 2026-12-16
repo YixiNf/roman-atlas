@@ -5,8 +5,8 @@ function rulerRole(r){
  if(currentRulers.length===2)return (r.side==='E'?'东部':'西部')+(r.name==='空位'?'帝位空缺':'皇帝');
  if(year===1448||year===1067)return '摄政';
  if(year===1453)return '末帝';
- if(year===1204)return '流亡领袖';
- if(year>=1205&&year<1261)return year<1208?'尼西亚领袖':'尼西亚皇帝';
+ if(courtYear()===1204)return '流亡领袖';
+ if(year>=1205&&courtYear()<1261)return year<1208?'尼西亚领袖':'尼西亚皇帝';
  if(r.name==='伊琳娜'||r.name==='狄奥多拉')return '女皇';
  return year<395?'罗马皇帝':'东罗马皇帝';
 }
@@ -20,9 +20,14 @@ function coin(r){
  return span;
 }
 function updateRulers(){
- const event=scene?.story.entries[scene.index];
- const reign=event?.[0]===year?event[13]:year;
- const group=geoData.rulers.filter(r=>r.begin<=reign&&reign<=r.end);
+ const reign=datedEvent()?.[13]??year;
+ // Alexios V ruled between the palace coup and the sack. The annual
+ // series follows the exiles, so represent this brief reign with a crown.
+ const group=year===1204&&courtYear()<1204?[{
+  name:'阿莱克修斯五世',side:'E',mark:geoData.rulers[0].mark,
+  source:['世界历史百科 · 1204 年君士坦丁堡之劫','https://www.worldhistory.org/article/1188/1204-the-sack-of-constantinople/'],
+  note:'1204 年初即位，4 月十字军攻破城墙后出逃。此处以王冠代替人物剪影。'
+ }]:geoData.rulers.filter(r=>r.begin<=reign&&reign<=r.end);
  if(group.length===2&&group[0].side==='E')group.reverse();
  const split=group.length===2;
  currentRulers=group;

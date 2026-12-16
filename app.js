@@ -40,23 +40,37 @@ function showTimeline(){
  prevEra=-1;
 }
 function labelLegend(){
- const items=[...$('legend').children].filter(item=>!item.hidden);
- $('political').setAttribute('aria-label',yearName(year)+'，'+items.map(item=>item.textContent).join('、'));
+ const items=[...$('legend').children].filter(item=>!item.hidden&&!item.classList.contains('note'));
+ $('political').setAttribute('aria-label',mapDate()+'，'+items.map(item=>item.textContent).join('、'));
+}
+function showLegendDate(){
+ const legend=$('legend'),stamp=legend.querySelector('.note');
+ if(stamp)stamp.textContent=(legend.classList.contains('handover')?'':'疆域　')+mapDate();
+ labelLegend();
+}
+function transferLegend([place,from,to]){
+ function owner(key,y){
+  const [name,fill]=typeof key==='string'
+   ?[key==='n'&&y>=1261?'东罗马':palette[key][2],palette[key][0]]
+   :neighbours.swatch(key,y);
+  return '<span><i style="background:'+fill+'"></i>'+name+'</span>';
+ }
+ return '<span class="transfer"><strong>'+place+'</strong><span>'+owner(from,year===1?-1:year-1)
+  +'<span class="arrow">→</span>'+owner(to,year)+'</span></span>';
 }
 function drawLegend(){
  let legend='';
- const sources=[],shown=new Set(),territoryYear=mapYear();
+ const shown=new Set(),territoryYear=courtYear();
  if($('territory').checked){
   for(const r of active){
    const [color,line,name]=palette[r[2]];
-   sources.push([r[0],r[1]||-1]);
    if(shown.has(r[2]))continue;
    shown.add(r[2]);
    const title=r[2]==='r'?polity(territoryYear):r[2]==='n'&&territoryYear>=1261?'东罗马':name;
    legend+='<span class="stat"><b style="--fill:'+color+'cc;--stroke:'+line+'"></b>'+title+'</span>';
   }
-  if(year<borders[0][0])legend+='<span class="limit">建城初期 · 城界未详</span>';
-  else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':year===1204||year===1205?'旧都失守 · 继承政权疆界未定':'本年缺少适用的疆域图')+'</span>';
+  if(annual(year)<borders[0][0])legend+='<span class="limit">建城初期 · 城界未详</span>';
+  else if(!active.length)legend+='<span class="limit">'+(year===1453?'5 月 29 日 · 君士坦丁堡陷落':'本年缺少适用的疆域图')+'</span>';
  }
  if($('showPowers').checked){
   legend+='<span class="stat powerKey"><b></b>周边势力</span>';
@@ -70,26 +84,31 @@ function drawLegend(){
   }
  }
  if($('cities').checked){
-  if(centerIndex()>=0)legend+='<span class="stat citykey"><span class="center">★</span>重点城市</span>';
+  if(centerIndex()>=0)legend+='<span class="stat citykey"><span class="center" style="color:'+(territoryYear>=395?palette.e[1]:palette.r[1])+'">★</span>重点城市</span>';
   legend+='<span class="stat citykey"><b class="city"></b>古城</span>';
  }
  if($('peak').checked&&year!==117)legend+='<span class="stat"><b class="outline"></b>117 年</span>';
- const warning=territoryYear>117&&territoryYear<127?'东部已撤军，原图有滞后':territoryYear>=274&&territoryYear<=282?'高卢沿用原辖区轮廓':territoryYear>=1261&&territoryYear<1279?'旧都沿用收复前轮廓':'';
- if(sources.length){
-  const begin=Math.max(...sources.map(a=>a[0])),end=Math.min(...sources.map(a=>a[1]));
-  legend+='<span class="note">疆域资料　'+rangeName(begin,end)+'</span>';
+ // A year can have a second handover elsewhere, even when the selected
+ // headline is a battle. Inside a story show only the current beat.
+ let changes=[];
+ if($('territory').checked&&$('showPowers').checked){
+  const local=datedEvent()?.[8];
+  changes=scene?(local?[local]:[]):geoData.yearly[year]??[];
  }
- if(warning)legend+='<span class="limit">'+warning+'</span>';
+ if($('territory').checked&&active.length)legend+='<span class="note"></span>';
+ for(const change of changes)legend+=transferLegend(change);
+ $('legend').classList.toggle('handover',changes.length>0);
  $('legend').innerHTML=legend;$('legend').hidden=!legend;
- labelLegend();
+ showLegendDate();
 }
 function refresh(index){
  $('year').textContent=Math.abs(year);$('ad').textContent=year<0?'公元前':'公元';
- $('period').textContent=polity(mapYear());
+ $('period').textContent=polity(courtYear());
  updateRulers();
- $('period').style.color=mapYear()>=476&&mapYear()<1453?'#664075':'';
+ $('period').style.color=courtYear()>=476&&courtYear()<1453?'#664075':'';
  $('date').setAttribute('aria-label','当前为'+yearName(year)+'，跳转年份');
  $('timelineYear').textContent=yearName(year);
+ scrubber.setAttribute('aria-valuetext',yearName(year));
  showYearStories();
  scrubber.setAttribute('aria-valuetext',yearName(year));
  $('forward').disabled=scene?scene.index===scene.story.entries.length-1:year===1453;
@@ -105,7 +124,7 @@ function refresh(index){
  $('headline').textContent=headline;$('copy').textContent=copy;$('eventSource').href=url;
  if(scene){
   const stamp=document.createElement('time'),place=document.createElement('span');
-  stamp.textContent=yearName(date)+when;
+  stamp.textContent=(date===year?'':'此前　')+yearName(date)+when;
   place.textContent=list[eventIdx][6];
   $('eventYear').replaceChildren(stamp,place);
  }else $('eventYear').textContent=date===year?'本年大事':'此前大事　'+yearName(date);
@@ -125,17 +144,18 @@ function seek(value,mode='jump',index){
  const changed=year!==old||mode==='initial'||index!==undefined;
  if(changed){
   clearTip();
-  const next=recordsFor(mapYear());
+  const at=datedEvent()?.[12]??annual(year);
+  const next=recordsFor(year,at);
   if(next.length!==active.length||next.some((v,i)=>active[i]!==v)){
-   previous=active;active=next;
-   changedAt=mode==='play'&&(active.length||previous.length)&&!reduceMotion?performance.now():-500;
+   active=next;
+   changedAt=mode==='play'&&!reduceMotion?performance.now():-Infinity;
   }
-  neighbours.update(mode==='play',mapYear());
+  neighbours.update(at);
   peoples.update();
   refresh(index??(old===year?eventIdx:chosenEvent(year)));
  }
  const notesChanged=callouts.update()||peoples.moving();
- if(mode!=='play')changedAt=-500;
+ if(mode!=='play')changedAt=-Infinity;
  if($('follow').checked){
   const target=automatic();
   if(scene&&index!==undefined&&mode==='play')moveTo(target,true,Math.min(1250,2200/Number($('speed').value)));
@@ -159,7 +179,7 @@ function playState(on,choosing=false){
  const ended=scene&&scene.elapsed>=scene.story.duration;
  playButton.title=on?'暂停':ended?'重播局势':!scene&&year===1453?'从头播放':'播放';playButton.setAttribute('aria-label',playButton.title);
 }
-function pause(choosing=false){cancelAnimationFrame(frame);playState(false,choosing);changedAt=-500;if(isReady)drawBoundaries(performance.now())}
+function pause(choosing=false){cancelAnimationFrame(frame);playState(false,choosing);changedAt=-Infinity;if(isReady)drawBoundaries(performance.now())}
 function go(y,index){pause();if(scene)situations.leave();clearTip();seek(toTime(y),'jump',index);playState(false)}
 function tick(now){
  const dt=clamp((now-last)/1000,0,.1);last=now;
@@ -216,15 +236,32 @@ $('spot').onclick=()=>{
  moveTo(constrain({x:x-(small()?0:125/s),y:yPos-30/s,s}));
 };
 scrubber.oninput=()=>{pause();clearTip();$('hoverDate').hidden=true;seek(Math.round(+scrubber.value),'drag')};
-let pressX=0;
-scrubber.onpointerdown=e=>{pause();pressX=e.clientX;$('hoverDate').hidden=true};
-scrubber.onpointerup=e=>{
- const box=scrubber.getBoundingClientRect();
- if(e.clientX-box.left<=5){seek(0,'drag');return}
- if(box.right-e.clientX<=5){seek(maxTime,'drag');return}
- if(Math.abs(e.clientX-pressX)>4)return;
- const hitAt=nearestStop(e.clientX);
- if(hitAt!==null)seek(hitAt,'drag');
+// Use the drawn rail for both preview and selection. Native thumb insets
+// can translate a tap several years away on a 2,206-year timeline.
+let timeDrag=null;
+function timelinePoint(x,snap){
+ const box=scrubber.getBoundingClientRect(),cursor=clamp(x-box.left,0,box.width);
+ const match=snap?nearestStop(x):null;
+ const value=cursor<=5?0:cursor>=box.width-5?maxTime:match??Math.round(cursor/box.width*maxTime);
+ return {value,match,cursor,width:box.width};
+}
+function scrubTime(x){
+ if(Math.abs(x-timeDrag.start)>4)timeDrag.moved=true;
+ const {value,match}=timelinePoint(x,!timeDrag.moved);
+ const index=match!==null?chosenEvent(toYear(value)):undefined;
+ if(t!==value||index!==undefined&&eventIdx!==index)seek(value,'drag',index);
+}
+scrubber.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ e.preventDefault();scrubber.focus({preventScroll:true});scrubber.setPointerCapture(e.pointerId);
+ pause();clearTip();$('hoverDate').hidden=true;
+ timeDrag={id:e.pointerId,start:e.clientX,moved:false};
+ scrubTime(e.clientX);
+};
+scrubber.onpointerup=scrubber.onpointercancel=scrubber.onlostpointercapture=e=>{
+ if(timeDrag?.id!==e.pointerId)return;
+ if(e.type==='pointerup')scrubTime(e.clientX);
+ timeDrag=null;
 };
 function nearestStop(x){
  let min=7,value=null;
@@ -235,16 +272,14 @@ function nearestStop(x){
  return value;
 }
 scrubber.onpointermove=e=>{
+ if(timeDrag?.id===e.pointerId){scrubTime(e.clientX);return}
  if(e.buttons||e.pointerType!=='mouse')return;
- const box=scrubber.getBoundingClientRect();
- const cursor=clamp(e.clientX-box.left,0,box.width);
- const hover=$('hoverDate');hover.hidden=Math.abs(cursor-t/maxTime*box.width)<($('yearStories').hidden?85:165);
- const match=nearestStop(e.clientX);
- const value=cursor<=5?0:cursor>=box.width-5?maxTime:match??Math.round(cursor/box.width*maxTime);
+ const {value,match,cursor,width}=timelinePoint(e.clientX,true);
+ const hover=$('hoverDate');hover.hidden=Math.abs(cursor-t/maxTime*width)<($('yearStories').hidden?85:165);
  const display=toYear(value);
  hover.textContent=yearName(display)+(match!==null?' · '+events[chosenEvent(display)][1]:'');
  const margin=hover.offsetWidth/2;
- hover.style.left=clamp(cursor,margin,box.width-margin)+'px';
+ hover.style.left=clamp(cursor,margin,width-margin)+'px';
 };
 scrubber.onpointerleave=()=>$('hoverDate').hidden=true;
 function openDialog(id){pause(id==='storyMenu');clearTip();labelsInView();$('layers').hidden=true;$('openLayers').setAttribute('aria-expanded',false);$(id).showModal()}

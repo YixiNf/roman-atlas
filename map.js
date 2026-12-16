@@ -50,8 +50,10 @@ const palette={
 function polity(y){
  return y<-509?'罗马王政':y<-27?'罗马共和国':y<395?'罗马帝国':y<476?'东西分治':y<1204?'东罗马帝国':y<1261?'继承政权':y<1453?'东罗马帝国':'东罗马覆亡';
 }
-// After 1261 Epirus and Trebizond continue in the neighbouring powers layer.
-const recordsFor=y=>y>=1204&&y<1206?[]:borders.filter(([a,b,c])=>a<=y&&b>=y&&(y<1261||c!=='t'&&c!=='i'));
+// Half-open intervals. A scene has its own slot within the displayed
+// year. The chronicle uses the completed year, including all its events.
+const annual=y=>y*100+99;
+const recordsFor=(y,at=annual(y))=>borders.filter(([a,b])=>a<=at&&at<b);
 const paths=new Map();
 function shapeOf(record){
  if(!paths.has(record))paths.set(record,new Path2D(record[4]));
@@ -65,13 +67,22 @@ const grid=new Path2D();
 for(const line of geoData.graticule){
  grid.moveTo(...line[0]);for(const pt of line)grid.lineTo(...pt);
 }
-let W=0,H=0,dpr=1,view,camAnim=0,hitCities=[],selection=null,active=[],previous=[],changedAt=0,fadeFrame=0;
+let W=0,H=0,dpr=1,view,camAnim=0,hitCities=[],selection=null,active=[],changedAt=-Infinity,fadeFrame=0;
 let t=0,year=toYear(t),playing=false,eventIdx=0,scene=null;
-// A city's fate can change during a single year. Use the same dated
-// border snapshot for both sides until the scene changes hands.
-function mapYear(){
- const event=scene?.story.entries[scene.index];
- return event?.[0]===year?event[12]:year;
+function datedEvent(){
+ const entry=scene?.story.entries[scene.index];
+ return entry?.[0]===year?entry:null;
+}
+function mapDate(y=year,when=scene?.when){
+ return yearName(y)+(when?' '+when:'');
+}
+// The court changes with the local handover, not on 1 January.
+function courtYear(){
+ if(year===476&&active.some(r=>r[2]==='w')||
+    year===1204&&active.some(r=>r[2]==='e')||
+    year===1261&&active.some(r=>r[2]==='t')||
+    year===1453&&active.length)return year-1;
+ return year;
 }
 const portrait=()=>matchMedia("(max-width:1100px) and (min-height:556px) and (orientation:portrait)").matches;
 const small=()=>W<=760||innerHeight<=555;
@@ -136,35 +147,28 @@ function drawTerrain(){
 }
 function drawBoundaries(now){
  clear(border);earth(border);
- const f=clamp((now-changedAt)/Math.min(350,360/timelineRate()),0,1);
- const draw=(records,opacity)=>{
-  if(opacity<=0)return;
-  for(const r of records){
+ // Only the new outlines settle in. Keeping the old owner painted for a
+ // crossfade can outlast a whole year at the higher playback speeds.
+ const f=clamp((now-changedAt)/Math.min(190,190/timelineRate()),0,1);
+ if($('territory').checked){
+  for(const r of active){
    const [color,line]=palette[r[2]],path=shapeOf(r);
    border.fillStyle=color;
-   border.globalAlpha=opacity*.72;
+   border.globalAlpha=.72;
    border.fill(path,'evenodd');
    border.lineJoin='round';
-   border.globalAlpha=opacity*(f<1 ? .18 : .86);
-   border.lineWidth=2.4/view.s;border.strokeStyle='#ffe2b8';if(f===1)border.stroke(path);
+   border.globalAlpha=.86;
+   border.lineWidth=(2.4+1.5*(1-f))/view.s;border.strokeStyle='#ffe2b8';border.stroke(path);
    border.lineWidth=1.28/view.s;border.strokeStyle=line;border.stroke(path);
   }
- };
- if($('territory').checked){
-  if(f<1){
-   border.globalCompositeOperation='lighter';
-   draw(previous,1-f);
-  }
-  draw(active,f);
-  border.globalCompositeOperation='source-over';
  }
  border.globalAlpha=1;
  if($('peak').checked&&year!==117){
   border.strokeStyle='#782b14';border.lineWidth=1.6/view.s;border.setLineDash([5/view.s,4/view.s]);border.stroke(shapeOf(largest));border.setLineDash([]);
  }
- const changing=neighbours.draw(now);
+ neighbours.draw();
  peoples.shade();
- if((f<1||changing)&&!fadeFrame){
+ if(f<1&&!fadeFrame){
   fadeFrame=requestAnimationFrame(time=>{fadeFrame=0;drawBoundaries(time)});
  }
 }
@@ -175,7 +179,8 @@ function cityName(i){
  return cities[i][0];
 }
 function centerIndex(){
- if(mapYear()>=1206&&mapYear()<1261)return 10;
+ if(courtYear()===1453)return -1;
+ if(courtYear()>=1204&&courtYear()<1261)return 10;
  if(year>=330)return 1;
  return 0;
 }
@@ -222,7 +227,7 @@ function labelsInView(){
  const s=view.s,fs=small()?12:W>=1320?14:13;
  // On narrow maps a single town can use up the entire space available
  // for a successor state or a court without a recorded border.
- const compactEast=small()&&chosenView==='rome'&&mapYear()>=1204;
+ const compactEast=small()&&chosenView==='rome'&&courtYear()>=1204;
  const center=centerIndex(),order=[center,0,1,2,3,4,7,5,8,9,6,11,29,10,13,14,16,20,12,18,15,17,19,21,22,23,24,25,26,27];
  const shown=new Set();
  hitCities=[];
@@ -262,7 +267,7 @@ function labelsInView(){
   hitCities.push({i,x,y,tx,ty,w,h});
   if(shared)return;
   labels.beginPath();labels.arc(x,y,r,0,Math.PI*2);
-  labels.fillStyle=cap?'#802820':'#443022';labels.fill();
+  labels.fillStyle=cap?(courtYear()>=395?palette.e[1]:'#802820'):'#443022';labels.fill();
   labels.lineWidth=cap?1.6:1.4;labels.strokeStyle='#ffefd3';labels.stroke();
   if(cap){
    labels.beginPath();
@@ -341,7 +346,8 @@ function moveTo(target,animate=true,duration=450){
   displayMap();
   camAnim=u<1?requestAnimationFrame(step):0;
  }
- camAnim=requestAnimationFrame(step);
+ // Paint the new political layer with its caption, before the camera pans.
+ step(then);
 }
 function setFollow(on,key=on?'rome':''){
  if(scene&&key&&key!=='rome')situations.leave();

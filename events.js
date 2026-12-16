@@ -2,14 +2,11 @@ function makeCallouts(events,local=null){
  const root=$('callouts');
  const notes=[],visible=new Set();
  const lastAtSite=new Map();
- events.forEach(([date,title,,px,py,,place,summary,frame,power],index)=>{
+ events.forEach(([date,title,,px,py,,place,summary,transfer,power],index)=>{
   if(!place)return;
-  // Measure each reading window in playback seconds. A delayed border
-  // change extends the same note instead of triggering it a second time.
   const start=local?local.times[index]:soundtrack.seconds(toTime(date));
-  const change=frame?soundtrack.seconds(toTime(frame)):start;
   const until=local?.times[index+1]??local?.duration;
-  const end=local?until+2.7:Math.max(start+3+summary.length*.1,change+3);
+  const end=local?until+2.7:start+3+summary.length*.1;
   const button=document.createElement('button');
   const polity=power==null?null:geoData.powerNames[power];
   const caption=polity?.[0]??place;
@@ -29,14 +26,15 @@ function makeCallouts(events,local=null){
     situations.jump(index);
    }else readEvent(index);
   };
-  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:local?until:change+.55,
+  const note={button,index,date,px,py,start,color,baseEnd:end,minEnd:local?until:start+.55,
    inView:false,end:start,opacity:1,slot:-1};
   // A later report at the same site replaces the earlier one. Separate
   // places keep independent lifetimes, even within the same conflict.
   if(!local){
-   const key=[power??place,px,py].join('/');
+   if(transfer?.[3])note.until=soundtrack.seconds(toTime(transfer[3]));
+   const key=[px,py].join('/');
    const earlier=lastAtSite.get(key);
-   if(earlier&&earlier.date<date)earlier.until=start;
+   if(earlier&&earlier.date<date)earlier.until=Math.min(earlier.until??Infinity,start);
    lastAtSite.set(key,note);
   }
   notes.push(note);

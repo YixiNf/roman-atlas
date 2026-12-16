@@ -1,8 +1,14 @@
-# 罗马疆域史 · V4
+# 罗马疆域史 · V4.1
 
 [魔搭创空间](https://modelscope.cn/studios/Y1skaFlatten/roman-atlas) · [GitHub Pages 主站](https://yixinf.github.io/roman-atlas/)
 
-从公元前 753 年罗马建城，到 1453 年君士坦丁堡陷落。拖动时间轴或点击「从建城播放」，看罗马的疆域与历代统治者如何变化。默认 1× 含十一篇局势约 25 分 10 秒，关闭自动进入后约 5 分 52 秒。
+从公元前 753 年罗马建城，到 1453 年君士坦丁堡陷落。拖动时间轴或点击「从建城播放」，看罗马的疆域与历代统治者如何变化。默认 1× 含十一篇局势约 25 分 11 秒，关闭自动进入后约 5 分 52 秒。
+
+## 读懂疆域变化
+
+通史显示每年最后的局面。局势细分到同年各幕，交接发生时，地图和图例一起换色。图例用「地点　原势力 → 新势力」说明归属。遇到多年空档，卡片会标明上一件大事的日期。
+
+试试在网址末尾加上 `?episode=8&event=24`，从约定撤军看到亚历山大港交接。或用 `?episode=9&event=1` 打开 1071 年 3 月，点下一幕看巴里易手。用左右方向键来回对照。
 
 ## 军团与行迹
 
@@ -18,7 +24,7 @@
 
 ## 播放局势
 
-来不及看完气泡时，点播放区的「慢读」。地图会根据正文长度和同年事件数量放慢，较早的气泡收成地点和日期。歌曲和字幕保持原速。慢读可随时开关，1× 慢读全程约 46 分钟。
+来不及看完气泡时，点播放区的「慢读」。地图会根据正文长度和同年事件数量放慢，较早的气泡收成地点和日期。歌曲和字幕保持原速。慢读可随时开关，1× 慢读全程约 48 分半钟。
 
 点「局势」可单独播放或切换自动进入。罗马主线播放到相应年份时，镜头跟随事件移动，时间轴展开为篇章。自动进入的局势结束后继续通史，单独点播会停在片尾。
 
@@ -32,7 +38,7 @@
 | 02 汉尼拔与西庇阿 | 前 218 至 前 201 年 | 17 | 1:45 | [Song of Carthage](https://www.youtube.com/watch?v=8YmhTlF8CiQ) · 拉丁语与简中 |
 | 03 凯撒的崛起与陨落 | 前 60 至 前 44 年 | 22 | 2:06 | [Hymn of the Legion](https://faryafaraji.bandcamp.com/track/hymn-of-the-legion) · 拉丁语与简中 |
 | 04 共和的终幕 | 前 44 至 前 27 年 | 15 | 1:30 | [S.P.Q.R](https://faryafaraji.bandcamp.com/track/s-p-q-r) · 拉丁语与简中 |
-| 05 太阳神奥勒良 · 世界光复者 | 260 至 274 年 | 15 | 1:30 | [Aurelian](https://www.youtube.com/watch?v=cFmV2rQHCik) · 拉丁语与简中 |
+| 05 太阳神奥勒良 · 世界光复者 | 260 至 274 年 | 16 | 1:30 | [Aurelian](https://www.youtube.com/watch?v=cFmV2rQHCik) · 拉丁语与简中 |
 | 06 西罗马的黄昏 | 406 至 486 年 | 25 | 2:30 | [Pro Patria Mori](https://www.youtube.com/watch?v=v7eoCDAGWXo) · 拉丁语与简中 |
 | 07 查士丁尼之梦 | 533 至 554 年 | 19 | 1:45 | [Belisarius](https://www.youtube.com/watch?v=B_JY76xXrVM) · 拉丁语与简中 |
 | 08 大力神海格力斯的绝望 | 610 至 642 年 | 28 | 2:45 | [Nineveh 627 A.D](https://faryafaraji.bandcamp.com/track/nineveh-627-a-d) · 希腊语与简中 |
@@ -56,7 +62,7 @@
 
 在网址末尾加上 `?year=-58&view=west` 可直接打开指定年代与视野。公元前年份用负数。视野可选 `all`（全景）、`med`（地中海）、`east`（中东）、`west`（西北欧）和 `north`（东北欧），省略时跟随罗马。
 
-「大事年表」收录 116 条通史事件和 203 幕局势，可按时间、人物、地名或篇名搜索。搜「查士丁尼大瘟疫」可查看 541 年的埃及和次年春天的君士坦丁堡。
+「大事年表」收录 121 条通史事件和 203 幕局势，可按时间、人物、地名或篇名搜索。搜「查士丁尼大瘟疫」可查看 541 年的埃及和次年春天的君士坦丁堡。
 
 多条地区气泡可以同时出现，各自随时间轴淡出。同屏气泡越多，停留越短。暂停可留住当前气泡，点击气泡可回到事发当年。在「图层」里可以关闭气泡。
 
@@ -99,9 +105,19 @@
 
 两个站点共用同一份静态文件，分别核对线上版本和首页内容。可查看 [GitHub Pages 版本](https://yixinf.github.io/roman-atlas/version.json) 和 [魔搭版本](https://y1skaflatten-roman-atlas.ms.show/version.json)。魔搭部署使用 GitHub Actions 密钥 `MODELSCOPE_API_TOKEN`，保留创空间原有说明和部署设置。
 
+## 疆域分期
+
+[align.py](align.py) 从相邻分期提取发生变化的区域，按事件调整当地的归属。边界为区域示意。通史以年份标记，局势以 `track:公开事件编号` 标记。每段包含开始时点，到下一段开始时结束。史料与日期见[通史](chronicle.json)和[局势](situations/stories.json)。
+
+部分地区还参考了[伊比利亚的战争进程](https://www.ign.es/web/resources/docs/IGNCnig/ANE/Capitulos/06_Historicaloverview_2024.pdf#page=15)、[塔拉科的罗马驻军](https://www.tarragona.cat/patrimoni/arxiu-municipal/memoria-democratica/publicacions/monografics/bicentenari-de-la-guerra-del-frances/recursos/centre-dinterpretacio-de-les-fortificacions-de-tarragona/interpretation-centre-of-the-fortifications-of-tarragona)、[阿德里安堡守城经过](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ammian/31%2A.html#15)、[勃艮第人的安置](https://penelope.uchicago.edu/Thayer/e/roman/texts/secondary/burlat/8%2A.html)和[波斯占领埃及的纪年](https://www.iranicaonline.org/articles/egypt-iv/)。
+
+日常构建直接读取 [timeline.gz](data/timeline.gz)。修改底图或分期规则时，安装 NumPy、Shapely 2 和 pyproj，在仓库根目录运行 `python3 align.py`，然后运行 `npm run build`。连同分期数据一起保存构建出的网页。
+
+[transfers.json](data/transfers.json) 每行记录地点、事件编号列表、交接前后的势力。构建时核对双方在事件点的轮廓，简化的海岸线允许最多 9 公里偏差。没有明确归属变化的战役、行军和外交事件只保留相应叙事。
+
 ## 周边势力数据
 
-1204 至 1205 年，地图标出君堡陷落后[各政权的驻地](https://www.metmuseum.org/essays/byzantium-ca-330-1453)，1206 年起显示分区疆界。1261 年起，伊庇鲁斯和特拉比松转入周边势力图层，按原图分期显示。
+君士坦丁堡在 1204 年失守后，参照相邻分期标出[各政权](https://www.metmuseum.org/essays/byzantium-ca-330-1453)的势力范围。1261 年尼西亚军入城后，伊庇鲁斯和特拉比松转入周边势力图层。
 
 1260 至 1304 年，原图没有单列[罗姆苏丹国](https://www.iranicaonline.org/articles/saljuqs/saljuqs-iii/)的疆界，地图在科尼亚标出苏丹宫廷。1453 年的[摩里亚](https://www.ime.gr/chronos/10/en/p/pb9/pb9c.html)沿用上一期半岛轮廓。
 
@@ -109,4 +125,4 @@
 
 [peoples.json](data/peoples.json) 的 `groups` 依次记录展示起止年、名称、颜色、代表地点经纬度、晕染半径（公里，零表示行政标记）、来源键、说明和可选的名称显示比例。`tracks` 依次记录开始年、抵达年、最后显示年、颜色和各点经纬度。时段和路径用于展示史料中的阶段与方向，晕染范围不计入疆域。
 
-日常构建直接读取 [powers.gz](data/powers.gz) 和用于裁切晕染范围的 [activity-land.gz](data/activity-land.gz)。如需从原图重新制图，把 Cliopatria 和 Natural Earth 的陆地、湖泊压缩包分别命名为 `clio.zip`、`land-full.zip`、`lakes.zip`，放在同一目录。安装 NumPy、Shapely 2、pyproj 和 pyshp 后，运行 `python3 prepare.py 原图目录 powers`，再运行 `npm run build`。
+日常构建直接读取 [powers.gz](data/powers.gz) 和用于裁切晕染范围的 [activity-land.gz](data/activity-land.gz)。如需从原图重新制图，把 Cliopatria 和 Natural Earth 的陆地、湖泊压缩包分别命名为 `clio.zip`、`land-full.zip`、`lakes.zip`，放在同一目录。安装 NumPy、Shapely 2、pyproj 和 pyshp 后，依次运行 `python3 prepare.py 原图目录 powers`、`python3 align.py` 和 `npm run build`。

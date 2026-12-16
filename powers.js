@@ -36,56 +36,49 @@ const neighbours=(()=>{
   const fill=mixColor(base,[255,247,217],[.29,.51,.4][shade]);
   return {a,b,child,parent,kind,url,base,colors:[fill,outline(base)]};
  });
+ function swatch(id,at){
+  const relation=relations.find(r=>r.child===id&&r.a<=at&&at<=r.b);
+  return [powerNames[id][0],relation?.colors[0]??colors[id][0]];
+ }
  const subjects=new Map();
  const enabled=()=>$('showPowers').checked;
  const nameOf=r=>powerNames[r[2]][0];
  const successor=r=>powerNames[r[2]][2]==='successor';
  const colorOf=r=>subjects.get(r[2])?.colors??colors[r[2]];
- let current=[],leaving=[],entering=new Set(),started=-500;
- function update(animate,mapYear=year){
-  const next=powers.filter(([a,b])=>a<=mapYear&&mapYear<=b).sort((a,b)=>a[3]-b[3]);
+ let current=[];
+ function update(at){
+  current=powers.filter(([a,b])=>a<=at&&at<b).sort((a,b)=>a[3]-b[3]);
   subjects.clear();
   for(const rel of relations){
-   if(mapYear<rel.a||mapYear>rel.b)continue;
-   const parent=typeof rel.parent==='string'?active:next;
-   if(parent.some(r=>r[2]===rel.parent)&&next.some(r=>r[2]===rel.child))subjects.set(rel.child,rel);
+   if(year<rel.a||year>rel.b)continue;
+   const parent=typeof rel.parent==='string'?active:current;
+   if(parent.some(r=>r[2]===rel.parent)&&current.some(r=>r[2]===rel.child))subjects.set(rel.child,rel);
   }
-  if(next.some((r,i)=>current[i]!==r)||next.length!==current.length){
-   leaving=current.filter(r=>!next.includes(r));
-   entering=new Set(next.filter(r=>!current.includes(r)));
-   current=next;
-   started=animate&&!reduceMotion?performance.now():-500;
-  }
-  if(!animate)started=-500;
  }
- function draw(now){
-  if(!enabled())return false;
-  const mix=playing?clamp((now-started)/Math.min(260,320/timelineRate()),0,1):1;
+ function draw(){
+  if(!enabled())return;
   // Roman fills and outlines have already been drawn. Keep the smaller
   // polities ahead of larger neighbours where the source maps overlap.
   border.save();
   border.globalCompositeOperation='destination-over';
   border.lineJoin='round';
   border.lineWidth=1.05/view.s;
-  function paint(r,alpha){
+  for(const r of current){
    const [fill,line]=colorOf(r),path=shapeOf(r);
    border.strokeStyle=line;
-   border.globalAlpha=.79*alpha;
+   border.globalAlpha=.79;
    border.stroke(path);
    border.fillStyle=fill;
-   border.globalAlpha=.6*alpha;
+   border.globalAlpha=.6;
    border.fill(path,'evenodd');
   }
-  for(const r of current)paint(r,entering.has(r)?mix:1);
-  if(mix<1)for(const r of leaving)paint(r,1-mix);
   border.restore();
-  return mix<1;
  }
  const named=[];
  const contains=(r,x,y)=>border.isPointInPath(shapeOf(r),x*dpr,y*dpr,'evenodd');
  const inRome=(x,y)=>$('territory').checked&&active.some(r=>contains(r,x,y));
  function locations(){
-  if(!enabled()||mapYear()<1261)return [];
+  if(!enabled()||courtYear()<1261)return [];
   // Allow for the name's height and the padding around the event bubble.
   return current.filter(successor).map(r=>[...point(...r[5][0]),20]);
  }
@@ -100,7 +93,7 @@ const neighbours=(()=>{
   if(group!=='others')named.length=0;
   if(!enabled()||!$('labels').checked)return;
   const used=new Set();
-  const regional=(!chosenView||chosenView==='rome')&&mapYear()>=1056;
+  const regional=(!chosenView||chosenView==='rome')&&courtYear()>=1056;
   const minArea=chosenView==='west'?175:regional?(small()?175:500):small()?430:1000;
   for(let i=current.length-1;i>=0;i--){
    const r=current[i],name=nameOf(r),area=r[3]*view.s**2;
@@ -152,9 +145,9 @@ const neighbours=(()=>{
    relation=link.kind+' · 宗主为'+parent;
   }else if(dependents.length)relation='属国与纳贡方 · '+dependents.join('、');
   selection={pos:[view.x+(x-W/2)/view.s,view.y+(y-H/2)/view.s],title:nameOf(r),
-   period:rangeName(r[0],r[1]||-1),color:colorOf(r)[0],record:r,relation,
+   period:r[0]%100||r[1]%100?mapDate():rangeName(r[0]/100,r[1]/100-1||-1),color:colorOf(r)[0],record:r,relation,
    detail:link?'查看关系来源':'查看疆域资料',
    url:link?.url??'https://github.com/Seshat-Global-History-Databank/cliopatria'};
  }
- return {update,draw,names,hit,select,subjects,locations};
+ return {update,draw,names,hit,select,subjects,locations,swatch};
 })();

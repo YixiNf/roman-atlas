@@ -7,7 +7,7 @@ const peoples=(()=>{
  let groups=[],routes=[],pins=[];
  function update(){
   // Political seats follow the dated boundary snapshot within an episode.
-  const territoryYear=mapYear();
+  const territoryYear=courtYear();
   const present=r=>{
    const y=r.radius===0?territoryYear:year;
    return r.a<=y&&y<=r.b;
