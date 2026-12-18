@@ -1,9 +1,10 @@
 #districtKey{font-size:inherit;gap:5px;color:#67432c}
 #districtKey:hover{color:var(--ruby);text-decoration:underline;text-underline-offset:3px}
-#districtKey b{background:linear-gradient(110deg,#fff3 0 39%,#62334088 40% 45%,#ffecc1 46% 53%,#62334088 54% 59%,#3212241f 60%),var(--district);border-color:#63342480}
+#districtKey b{background:linear-gradient(112deg,transparent 42%,#321322dd 44% 51%,#ffdf9899 53% 58%,transparent 60%),linear-gradient(#fff2,#fff2),var(--district);border-color:#63342480}
 #districtKey svg{width:12px;height:12px;margin-left:-4px}
 #legend.handover>#districtKey{display:flex}
-#districtKey.selected{color:#772b22;font-weight:600}
+#districtKey.selected{color:#772b22;color:color-mix(in srgb,var(--district) 63%,#28151d);font-weight:600}
+#districtKey.selected b{box-shadow:inset 0 0 0 1px #ffde87}
 #districtList{width:470px;overflow:hidden}
 #districtList[open]{display:flex;flex-direction:column}
 #districtList .row>div{display:flex;align-items:baseline;gap:12px}

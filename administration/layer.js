@@ -1,7 +1,8 @@
 // The political layer owns the shoreline. Administrative masks can only
 // divide an existing Roman fill. No district creates an event or a pin.
 const administration=(()=>{
- const {units,frames,paths,edges,tints,sources,fringes,remainders}=geoData.districts;
+ const {units,frames,paths,edges,sources,fringes,remainders}=geoData.districts;
+ const inks={r:'#582019',w:'#582019',e:'#37183f',n:'#37183f',t:'#172b56',i:'#633a15'};
  const enabled=()=>$('territory').checked&&$('showDistricts').checked;
  const rims=new Map();
  const areas=new Map(),lines=new Map(),pieces=new Map();
@@ -17,17 +18,18 @@ const administration=(()=>{
  // Administrative rings have opposite winding for holes. Use nonzero
  // at rounded coastal joins so two touching fills cannot cancel out.
  const inDistrict=(r,x,y)=>touches(r.outline,x,y,'nonzero');
- const contains=(r,x,y)=>touches(shapeOf(r.owner),x,y)&&inDistrict(r,x,y);
+ const contains=(r,x,y)=>inDistrict(r,x,y)&&touches(shapeOf(r.owner),x,y);
  const title=u=>u.name+(['本土分区','行省群'].includes(u.kind)?'':u.kind);
  const ruler=owner=>owner[2]==='n'&&courtYear()>=1261?'东罗马':palette[owner[2]][2];
  const visible=()=>enabled()&&active.length>0;
  const client=record=>clients.find(c=>c.record===record);
- let remaining=[];
+ let remaining=[],hovered;
  const namesInUse=new Set(),printed=new Set();
  let current=[],groups=[],layers=[],clients=[],marker='';
  // Cache the combined paths while the camera pans. Administrative rules
  // update on the same beat as the political layer, never on a separate timer.
  function update(at){
+  hovered=undefined;
   if(!enabled()){
    current=[];layers=[];groups=[];clients=[];remaining=[];namesInUse.clear();return;
   }
@@ -58,12 +60,15 @@ const administration=(()=>{
    namesInUse.add(unit.name);
    if(!unit.parent)continue;
    const key=owner[2]+unit.parent;
-   if(!sets.has(key))sets.set(key,{name:unit.parent,entries:[],area:0});
+   if(!sets.has(key)){
+    const short=unit.parent.replace(/(管区|总督区|本土|行省|大区)$/,'');
+    sets.set(key,{name:unit.parent,short,owner,entries:[],area:0,outline:new Path2D()});
+   }
    const group=sets.get(key);
    group.entries.push(item);group.area+=item.frame[0];
   }
   groups=[...sets.values()].sort((a,b)=>b.area-a.area);
-  // Fill, selection and labels share the same coastal extensions. Never
+  // Selection and labels share the same coastal extensions. Never
   // mutate the base Path2D: the adjacent district can change with time.
   remaining=[];
   for(const row of remainders){
@@ -76,58 +81,51 @@ const administration=(()=>{
     }else remaining.push([owners.get(key),row]);
    }
   }
+  for(const group of groups)for(const item of group.entries)group.outline.addPath(item.outline);
   layers=[];
   for(const owner of owners.values()){
-   const parts=current.filter(r=>r.owner===owner);
-   if(!parts.length)continue;
-   const main=new Path2D(),fine=new Path2D(),fills=[];
-   for(const {unit:{path},outline} of parts){
-    const n=tints[path];
-    (fills[n]??=new Path2D()).addPath(outline);
-   }
+   const main=new Path2D(),fine=new Path2D(),outer=new Path2D();
    for(const [i,edge] of edges.entries()){
     const [a,b,path]=edge,u=lookup.get(a),v=lookup.get(b);
     if(u?.owner!==owner||v?.owner!==owner)continue;
     if(!lines.has(i))lines.set(i,new Path2D(path));
-    const sub=u.unit.parent&&u.unit.parent===v.unit.parent;
-    (sub?fine:main).addPath(lines.get(i));
+    const left=u.unit.parent,right=v.unit.parent;
+    const rule=left!==right?outer:left?fine:main;
+    rule.addPath(lines.get(i));
    }
    for(const [a,b,who,id] of fringes[1]){
     if(who!==owner[2]||at<a||at>=b)continue;
     if(!rims.has(id))rims.set(id,new Path2D(fringes[0][id]));
     fine.addPath(rims.get(id));
    }
-   layers.push({owner,main,fine,fills});
+   layers.push({owner,main,fine,outer});
   }
  }
  function paint(owner){
   if(!enabled())return;
   const layer=layers.find(r=>r.owner===owner);
   if(!layer)return;
-  const {main,fine,fills}=layer;
-  const east=owner[2]==='e'||owner[2]==='n';
-  const wash=east?['#ffebc5','#3e174e','#dfbaf0','#681a46','#a6589d']:
-                  ['#ffedbb','#731e1b','#ffae74','#852d13','#bc3424'];
+  const {main,fine,outer}=layer;
+  const s=view.s,detail=clamp((s-.15)/.5,0,1);
   border.save();
   border.clip(shapeOf(owner),'evenodd');
-  border.globalCompositeOperation='source-atop';
-  fills.forEach((path,i)=>{
-   border.globalAlpha=[.15,.165,.062,.071,0][i]||0;
-   border.fillStyle=wash[i]||wash[0];border.fill(path,'nonzero');
-  });
-  border.globalCompositeOperation='source-over';
   border.lineJoin='round';border.lineCap='round';
-  function stroke(path,width,alpha){
-   border.strokeStyle=east?'#442148':'#752919';
-   border.globalAlpha=.57;
-   border.lineWidth=(width+.95)/view.s;border.stroke(path);
-   border.strokeStyle='#fff0c9';
-   border.globalAlpha=alpha;
-   border.lineWidth=width/view.s;border.stroke(path);
+  // One political wash. A narrow light edge beneath the ink keeps the
+  // boundaries legible on the shaded relief without a second colour key.
+  function rule(path,width,alpha){
+   border.lineWidth=width/s;
+   border.save();border.translate(0,.65/s);
+   border.globalAlpha=.28;border.strokeStyle='#ffedbf';border.stroke(path);
+   border.restore();
+   border.globalAlpha=alpha;border.strokeStyle=inks[owner[2]];border.stroke(path);
   }
-  const width=clamp(1.1+view.s*.56,1.13,1.72);
-  stroke(fine,width*.88,.89);
-  stroke(main,width,.97);
+  rule(fine,.88+.48*detail,.68+.14*detail);
+  rule(main,1.12+.46*detail,.82);
+  rule(outer,1.75+1.05*detail,.96);
+  if(detail>.12){
+   border.globalAlpha=detail*.9;border.lineWidth=1/s;
+   border.strokeStyle='#ffdb96';border.stroke(outer);
+  }
   border.restore();
  }
  function key(){
@@ -143,8 +141,13 @@ const administration=(()=>{
   if(item.record)return '属国 · '+unit.name;
   return (unit.parent?unit.parent+' · ':'')+title(unit);
  }
+ function hover(item){
+  if(hovered===item)return false;
+  hovered=item;
+  return true;
+ }
  function highlight(){
-  const item=selection?.district,el=$('districtKey')?.querySelector('span');
+  const item=selection?.district||hovered,el=$('districtKey')?.querySelector('span');
   if(el){
    const word=caption(item);
    if(el.textContent!==word){
@@ -157,56 +160,88 @@ const administration=(()=>{
   }
   if(!item||item.regional&&!item.outline)return;
   labels.save();earth(labels);
-  const path=item.record?shapeOf(item.record):item.outline;
-  labels.clip(shapeOf(item.record||item.owner),'evenodd');
-  labels.fillStyle='#fff0ad50';labels.fill(path,item.record?'evenodd':'nonzero');
-  labels.lineWidth=3.7/view.s;labels.strokeStyle='#5c372eab';labels.stroke(path);
-  labels.lineWidth=1.7/view.s;labels.strokeStyle='#ffe69a';labels.stroke(path);
+  const realm=shapeOf(item.record||item.owner),path=item.record?realm:item.outline;
+  const pinned=!!selection?.district;
+  labels.clip(realm,'evenodd');
+  labels.fillStyle=pinned?'#ffdc8069':'#ffe8a439';
+  labels.fill(path,item.record?'evenodd':'nonzero');
+  // Trace the inside of the actual intersection, including shorelines
+  // and borders that cut through an older province.
+  if(path!==realm)labels.clip(path,'nonzero');
+  labels.lineJoin='round';
+  for(const edge of path===realm?[path]:[path,realm]){
+   labels.lineWidth=(pinned?6:4)/view.s;labels.strokeStyle='#522c1a99';labels.stroke(edge);
+   labels.lineWidth=(pinned?3.8:2.4)/view.s;labels.strokeStyle=pinned?'#ffdd76':'#ffedb4';labels.stroke(edge);
+  }
   labels.restore();
  }
  function names(can,reserve,text){
   printed.clear();
   if(!visible()||!$('labels').checked)return;
-  const s=view.s,chosen=selection?.district;
+  const s=view.s,chosen=selection?.district,compact=small();
+  const overview=s<(compact ? .26 : .32);
+  const groupSize=compact?12:s<.2?13:14;
   labels.save();
   const towns=new Set(hitCities.map(p=>cityName(p.i)));
-  function label(item,word,group=false){
-   const {owner,frame:[area,bounds,positions]}=item;
+  function label(item,word,group){
+   const {owner,frame:[area,bounds,positions,,axis]}=item;
    const selected=!group&&item===chosen;
+   const district=group||item;
    if(!group&&towns.has(word))word=title(item.unit);
-   const size=selected?(small()?13:15):small()?11:group||s>.45?13:12;
-   const [l,t,r,b]=bounds;
-   if(!selected&&!group&&(area*s*s<1450||(r-l)*s<word.length*size*.96))return;
+   let size=compact?12:clamp(Math.round(12+Math.sqrt(area)*s/48),13,17);
+   if(group)size=groupSize;
+   if(selected)size=compact?13:16;
+   const width=(bounds[2]-bounds[0])*s;
+   if(!group&&(area*s*s<1200||width<word.length*size*.82))return;
    // Avoid anchoring a mainland diocese to a small offshore dependency
    // when a town or an event already occupies its central position.
-   if(group&&area*s*s<345)return;
-   labels.font='600 '+size+'px "Songti SC","Noto Serif CJK SC",serif';
-   const w=labels.measureText(word).width+8,h=size+7;
-   for(const pos of positions){
-    const [cx,cy]=point(...pos);
-    for(const [x,y] of [[cx,cy],[cx,cy-h],[cx,cy+h],[cx-w*.44,cy],[cx+w*.44,cy]]){
-     if(!can(x-w/2,y-h/2,w,h)||!contains(item,x,y))continue;
-     if(!group&&!selected&&(!contains(item,x-w*.41,y)||!contains(item,x+w*.41,y)))continue;
-     if(group&&item.unit.parent&&(!touches(shapeOf(owner),x-w*.24,y)||!touches(shapeOf(owner),x+w*.24,y)))continue;
-     const ink=owner[2]==='e'||owner[2]==='n'?'#432345':'#632519';
-     labels.globalAlpha=selected?1:.94;
-     text(word,x,y,ink,selected?'#ffebaf':'#ffedcee0',selected?3:2.5);
-     printed.add(group?word.replace(/管区$|总督区$|本土$/,''):item.unit.name);
-     reserve(x-w/2-3,y-h/2-2,w+6,h+4);
-     return true;
+   if(group&&area*s*s<235)return;
+   labels.font='700 '+size+'px "Songti SC","Noto Serif CJK SC",serif';
+   // Space short titles out along the land. Leave the lettering in place
+   // on hover and keep long names and diocese titles horizontal.
+   const room=width/(word.length*size);
+   const spread=!selected&&!group&&room>2&&word.length<7;
+   const display=spread?[...word].join(room>3?'\u2009\u2009':'\u2009'):word;
+   const w=labels.measureText(display).width+6,h=size+6;
+   const slope=!group&&!selected&&word.length<7&&axis;
+   for(const angle of slope?[slope,0]:[0]){
+    const cos=Math.cos(angle*Math.PI/180),sin=Math.sin(angle*Math.PI/180);
+    const bw=w*cos+h*Math.abs(sin),bh=w*Math.abs(sin)+h*cos;
+    // Test the footprint of the first and last characters rather than
+    // just the baseline. A parent name may cross only its own provinces.
+    const dx=(w-6)*.45*cos,dy=(w-6)*.45*sin,tx=-size*.36*sin,ty=size*.36*cos;
+    for(const pos of positions){
+     const [cx,cy]=point(...pos);
+     for(const [x,y] of [[cx,cy],[cx,cy-h],[cx,cy+h],[cx-w*.44,cy],[cx+w*.44,cy]]){
+      if(!can(x-bw/2,y-bh/2,bw,bh)||!contains(item,x,y))continue;
+      if(!contains(district,x-dx+tx,y-dy+ty)||!contains(district,x-dx-tx,y-dy-ty)||
+         !contains(district,x+dx+tx,y+dy+ty)||!contains(district,x+dx-tx,y+dy-ty))continue;
+      const lit=selected||!group&&item===hovered;
+      text(display,x,y,inks[owner[2]],lit?'#ffefbc':'#ffe7c7db',lit?3:2.1,angle);
+      printed.add(group?group.short:item.unit.name);
+      reserve(x-bw/2-3,y-bh/2-2,bw+6,bh+4);
+      return true;
+     }
     }
    }
   }
-  if(chosen&&!chosen.record&&!chosen.regional)label(chosen,title(chosen.unit));
-  if(s<.34)for(const {name,entries,area} of groups){
-   if(area*s*s<1500||entries.includes(chosen))continue;
-   entries.some(r=>label(r,name,true));
+  if(chosen&&!chosen.record&&!chosen.regional){
+   const full=title(chosen.unit),short=chosen.unit.short||chosen.unit.name;
+   if(!label(chosen,full)&&full!==short&&!towns.has(short))label(chosen,short);
+  }
+  if(overview)for(const group of groups){
+   if(group.area*s*s<1500||group.entries.includes(chosen))continue;
+   // Keep the geographical part where the full administrative title
+   // would cross a boundary or crowd the overview.
+   if(s>=.18&&group.entries.some(r=>label(r,group.name,group)))continue;
+   group.entries.some(r=>label(r,group.short,group));
   }
   for(const item of current){
    const {unit}=item;
-   if(item===chosen||s<.34&&unit.parent)continue;
+   if(item===chosen)continue;
+   if(overview&&unit.parent&&(unit.parent!==chosen?.unit.parent||item.owner!==chosen?.owner))continue;
    const keyUnit=unit.kind==='总督区'||unit.kind==='大区'||unit.kind==='管区';
-   label(item,keyUnit?title(unit):(unit.short||unit.name),keyUnit);
+   label(item,keyUnit?title(unit):(unit.short||unit.name));
   }
   labels.restore();
  }
@@ -221,7 +256,7 @@ const administration=(()=>{
   const main=current.find(r=>r.owner===owner&&inDistrict(r,x,y));
   if(main||primaryOnly)return main;
   // No precise administrative assignment. Only decode the local patch
-  // on demand, without adding a map label or a provincial tint.
+  // on demand, without adding a permanent map label or border.
   const px=view.x+(x-W/2)/view.s,py=view.y+(y-H/2)/view.s;
   for(const [realm,row] of remaining){
    const [,name,[l,t,r,b]]=row;
@@ -316,5 +351,5 @@ const administration=(()=>{
  function replacesRegion(name,x,y){
   return printed.has(name)||!!hit(x,y,true);
  }
- return {enabled,update,paint,names,key,hit,city,ownerAt,client,highlight,select,replaces,replacesRegion};
+ return {enabled,update,paint,names,key,hit,city,ownerAt,client,hover,highlight,select,replaces,replacesRegion};
 })();

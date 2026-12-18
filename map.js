@@ -332,7 +332,7 @@ function drawTip(){
  const pad=el.offsetWidth/2+8;
  el.style.left=clamp(x,pad,W-pad)+'px';el.style.top=clamp(y,el.offsetHeight+21,H-4)+'px';
 }
-function clearTip(){selection=null;$('tip').hidden=true}
+function clearTip(){selection=null;administration.hover();$('tip').hidden=true}
 function hit(x,y){return hitCities.find(p=>Math.hypot(x-p.x,y-p.y)<12||Math.abs(x-p.tx)<p.w/2+4&&Math.abs(y-p.ty)<p.h/2+4)}
 function displayMap(){
  drawTerrain();drawBoundaries(performance.now());labelsInView();
@@ -381,7 +381,16 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  const [x,y]=pos(e);
  if(!pointers.has(e.pointerId)){
-  map.style.cursor=hit(x,y)||peoples.hit(x,y)||trails.hit(x,y)||neighbours.hit(x,y)||administration.ownerAt(x,y)?'pointer':'grab';return
+  const city=hit(x,y),other=!city&&(peoples.hit(x,y)||trails.hit(x,y));
+  const power=!city&&!other&&neighbours.hit(x,y);
+  let district;
+  if(e.pointerType==='mouse'&&!playing&&!selection&&!camAnim&&!pointers.size&&!other){
+   if(city)district=administration.city(...point(...cities[city.i].slice(1,3)));
+   else district=power?administration.client(power):administration.hit(x,y,true);
+  }
+  map.style.cursor=city||other||power||district||administration.ownerAt(x,y)?'pointer':'grab';
+  if(administration.hover(district))labelsInView();
+  return;
  }
  pointers.set(e.pointerId,[x,y]);
  if(!moved&&Math.hypot(x-anchor.cx,y-anchor.cy)<4)return;
@@ -391,6 +400,7 @@ map.onpointermove=e=>{
  const s=constrain({...view,s:anchor.s*dist/anchor.dist}).s;
  manual({x:anchor.x+(anchor.cx-W/2)/anchor.s-((a[0]+b[0]-W)/2)/s,y:anchor.y+(anchor.cy-H/2)/anchor.s-((a[1]+b[1]-H)/2)/s,s});
 };
+map.onpointerleave=()=>{if(administration.hover())labelsInView()};
 map.onpointerup=map.onpointercancel=e=>{
  pointers.delete(e.pointerId);resetAnchor();map.style.cursor='grab';
  if(e.type==='pointercancel'||moved)return;

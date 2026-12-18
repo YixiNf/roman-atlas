@@ -216,7 +216,20 @@ def seat_terms(site, land, visible, left, right):
         yield cursor, right, True
 
 
-def describe(g):
+def label_angle(body):
+    # Follow the long axis of the land still held on this date. Avoid
+    # unstable rotations in round districts and near-vertical Chinese.
+    corners = np.asarray(body.minimum_rotated_rectangle.exterior.coords)
+    sides = np.diff(corners[:3], axis=0)
+    lengths = np.linalg.norm(sides, axis=1)
+    if max(lengths) < 1.45 * min(lengths):
+        return 0
+    dx, dy = sides[lengths.argmax()]
+    angle = (round(np.degrees(np.arctan2(dy, dx))) + 90) % 180 - 90
+    return max(-30, min(angle, 30)) if 9 <= abs(angle) <= 64 else 0
+
+
+def describe(g, held):
     # Each fallback belongs to the same unit. Never borrow a position from
     # another province simply to fit a long name into the current viewport.
     parts = sorted((p for p in geo.get_parts(g) if p.geom_type == 'Polygon' and p.area >= 2),
@@ -234,7 +247,7 @@ def describe(g):
                 anchors.append(xy)
     if not anchors:
         return None
-    return [round(g.area), list(map(round, body.bounds)), anchors]
+    return [round(g.area), list(map(round, body.bounds)), anchors, held, label_angle(body)]
 
 
 def line_path(g):
@@ -337,11 +350,11 @@ class Atlas:
                             and all(visible.covers(Point(p)) for p in previous[2])):
                         spans[-1][1] = last
                         continue
-                frame = describe(visible)
+                frame = describe(visible, held)
                 if not frame:
                     continue
                 spans.append([first, last, owner, len(self.frames)])
-                self.frames.append([*frame, held])
+                self.frames.append(frame)
         if not spans:
             if required:
                 raise ValueError(f'No Roman land for {name} at {start}–{stop}')
